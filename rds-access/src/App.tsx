@@ -32,7 +32,18 @@ const RDS_OPTIONS: Record<"session" | "web", { id: RdsOption; label: string; des
     { id: "rdp", label: "Download RDP File", description: "Save an .rdp file to connect with your native client." },
   ],
 };
-type AppOption = "dbeaver" | "pgadmin";
+type AppOption = "dbeaver" | "pgadmin" | "xecure";
+
+// Application options per account kind: web accounts launch through the Xecure Access agent.
+const APP_OPTIONS: Record<"session" | "web", { id: AppOption; label: string; description: string }[]> = {
+  session: [
+    { id: "dbeaver", label: "DBeaver", description: "Connect using the DBeaver database client." },
+    { id: "pgadmin", label: "pgAdmin", description: "Connect using the pgAdmin PostgreSQL client." },
+  ],
+  web: [
+    { id: "xecure", label: "Xecure Access", description: "Launch through the Xecure Access desktop agent." },
+  ],
+};
 
 const RESOURCE = "http://10.20.0.94:8766/login";
 
@@ -415,9 +426,12 @@ function RadioOption({
 
 function ConnectDialog({ onClose }: { onClose: () => void }) {
   const [method, setMethod] = useState<Method>("web");
-  const [appOption, setAppOption] = useState<AppOption>("dbeaver");
   const [moreOpen, setMoreOpen] = useState(false);
   const [account, setAccount] = useState(ACCOUNTS[0]);
+  const appOptions = APP_OPTIONS[account.rdsKind ?? "session"];
+  const [appChoice, setAppOption] = useState<AppOption>(appOptions[0].id);
+  const appOption = appOptions.some((o) => o.id === appChoice) ? appChoice : appOptions[0].id;
+  const appLabel = appOptions.find((o) => o.id === appOption)?.label;
   const rdsOptions = RDS_OPTIONS[account.rdsKind ?? "session"];
   const [rdsChoice, setRdsOption] = useState<RdsOption>(rdsOptions[0].id);
   // Fall back to the account's first option when switching between account kinds.
@@ -648,20 +662,15 @@ function ConnectDialog({ onClose }: { onClose: () => void }) {
                     />
                   ))
                 ) : (
-                  <>
+                  appOptions.map((o) => (
                     <RadioOption
-                      label="DBeaver"
-                      description="Connect using the DBeaver database client."
-                      checked={appOption === "dbeaver"}
-                      onSelect={() => setAppOption("dbeaver")}
+                      key={o.id}
+                      label={o.label}
+                      description={o.description}
+                      checked={appOption === o.id}
+                      onSelect={() => setAppOption(o.id)}
                     />
-                    <RadioOption
-                      label="pgAdmin"
-                      description="Connect using the pgAdmin PostgreSQL client."
-                      checked={appOption === "pgadmin"}
-                      onSelect={() => setAppOption("pgadmin")}
-                    />
-                  </>
+                  ))
                 )}
               </div>
             </section>
@@ -712,7 +721,9 @@ function ConnectDialog({ onClose }: { onClose: () => void }) {
                 setStatus(
                   method === "web"
                     ? `Launching RDS ${label} session...`
-                    : `Opening ${appOption === "dbeaver" ? "DBeaver" : "pgAdmin"}...`,
+                    : appOption === "xecure"
+                      ? "Launching Xecure Access..."
+                      : `Opening ${appLabel}...`,
                 );
               }}
               className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-[13px] font-semibold text-white shadow-lg shadow-indigo-500/20 transition hover:bg-indigo-700"
@@ -724,7 +735,7 @@ function ConnectDialog({ onClose }: { onClose: () => void }) {
                 </>
               ) : (
                 <>
-                  Connect
+                  {method === "application" && appOption === "xecure" ? "Launch" : "Connect"}
                   <ArrowRight className="size-4" />
                 </>
               )}
