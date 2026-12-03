@@ -38,17 +38,26 @@ const navItems: (NavItem & { activeIcon?: ReactNode; children?: string[] })[] = 
   { label: 'Users', icon: single('6c678.svg'), chevron: true },
   { label: 'Groups', icon: single('1a63e.svg'), chevron: true },
   { label: 'Reports', icon: single('85575.svg'), chevron: true },
+  // Not in the nav design; added so this page's own entry is in the nav, styled like Policy.
+  {
+    label: 'Settings',
+    icon: single('settings.svg'),
+    activeIcon: single('settings-active.svg'),
+    chevron: true,
+    children: ['Product Settings', 'License', 'Storage'],
+  },
 ]
 
 const label16 = "font-['Poppins_Medium:Regular'] text-[16px] leading-[normal] whitespace-nowrap"
 const BLUE = '#5177ff'
 
-function Chevron({ active, open }: { active?: boolean; open?: boolean }) {
+// The design uses the same down chevron whether a group is open or closed.
+function Chevron({ active }: { active?: boolean }) {
   return (
     <svg
       aria-hidden
       viewBox="0 0 18 18"
-      className={`ml-auto block size-[18px] shrink-0 transition-transform ${open === false ? '-rotate-90' : ''}`}
+      className="ml-auto block size-[18px] shrink-0"
       fill={active ? BLUE : '#717171'}
     >
       <path d="M9 11.531L4.5 7.031L5.306 6.225L9 9.937L12.694 6.243L13.5 7.05L9 11.531Z" />
@@ -57,8 +66,8 @@ function Chevron({ active, open }: { active?: boolean; open?: boolean }) {
 }
 
 function SideNav() {
-  const [openGroup, setOpenGroup] = useState<string | null>('Policy')
-  const [activeSub, setActiveSub] = useState({ group: 'Policy', item: 'App Policy' })
+  const [openGroup, setOpenGroup] = useState<string | null>('Settings')
+  const [activeSub, setActiveSub] = useState({ group: 'Settings', item: 'Product Settings' })
 
   return (
     <aside className="flex h-full w-[266px] shrink-0 flex-col border-r border-solid border-[#d9d9d9] bg-white">
@@ -111,7 +120,7 @@ function SideNav() {
                 >
                   {item.label}
                 </span>
-                <Chevron active={active} open={open} />
+                <Chevron active={active} />
               </button>
               {open &&
                 item.children.map((child) => {
