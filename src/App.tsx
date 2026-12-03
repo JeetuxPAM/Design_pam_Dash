@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AppWindow,
   ArrowRight,
@@ -252,28 +252,27 @@ function CertificateDownloads({ account }: { account: Account }) {
             <ChevronDown className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-slate-500" />
           </div>
         </div>
-        {format.files.map((f, i) => (
-          <Fragment key={`${format.id}-${f.file}`}>
-            <HostCell label={f.label}>
-              <button
-                onClick={() => download(f.file)}
-                className="flex items-center gap-1.5 rounded-md border border-indigo-200 bg-white px-3 py-1.5 text-[13px] font-medium text-indigo-600 transition hover:border-indigo-300 hover:bg-indigo-50"
-              >
-                {downloaded === f.file ? (
-                  <Check className="size-3.5" />
-                ) : (
-                  <Download className="size-3.5" />
-                )}
-                {downloaded === f.file ? "Downloaded" : "Download"}
-              </button>
-              <span className="truncate font-mono text-[11px] text-slate-400">{f.file}</span>
-            </HostCell>
-            {/* PKCS12 bundles are password-protected; show it right after the first bundle. */}
-            {format.password && i === 0 && (
-              <HostRow label="Password" value={account.host.password} secret />
-            )}
-          </Fragment>
+        {format.files.map((f) => (
+          <HostCell key={`${format.id}-${f.file}`} label={f.label}>
+            <span className="min-w-0 flex-1 truncate font-mono text-[12.5px] text-slate-900">
+              {f.file}
+            </span>
+            <button
+              onClick={() => download(f.file)}
+              aria-label={`Download ${f.label}`}
+              title={`Download ${f.file}`}
+              className="rounded-md p-1.5 text-indigo-600 transition hover:bg-indigo-50"
+            >
+              {downloaded === f.file ? (
+                <Check className="size-4" />
+              ) : (
+                <Download className="size-4" />
+              )}
+            </button>
+          </HostCell>
         ))}
+        {/* PKCS12 bundles are password-protected; keep the password last for every format. */}
+        {format.password && <HostRow label="Password" value={account.host.password} secret />}
       </div>
     </section>
   );
@@ -466,7 +465,10 @@ function ConnectDialog({ onClose }: { onClose: () => void }) {
           </button>
         </div>
 
-        <div ref={ref} className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6 sm:py-6">
+        <div
+          ref={ref}
+          className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6 sm:py-6"
+        >
           {/* Account */}
           <section>
             <label className="text-xs font-medium tracking-wide text-slate-500 uppercase">
