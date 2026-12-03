@@ -38,7 +38,7 @@ export default function CustomerTab() {
   }
 
   return (
-    <div className="max-w-4xl space-y-5">
+    <div className="space-y-5">
       <SectionHeading title="Customer" description="License details for your tenant and how long session recordings are kept." />
 
       <SettingCard

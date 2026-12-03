@@ -6,7 +6,7 @@ export default function UsersTab() {
   const { values: v, set, changed } = useSettings()
   const c = (...k: (keyof Settings)[]) => k.some((x) => changed.includes(x))
   return (
-    <div className="max-w-4xl space-y-5">
+    <div className="space-y-5">
       <SectionHeading title="Users" description="Session timeouts, account lockout, onboarding and session summaries for every user." />
 
       <SettingCard title="User Session Timeout" icon={<Timer className="h-3.5 w-3.5" />}>
