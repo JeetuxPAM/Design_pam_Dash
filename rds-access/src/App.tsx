@@ -19,8 +19,31 @@ import {
 } from "lucide-react";
 
 type Method = "web" | "application";
-type RdsOption = "terminal" | "gui";
-type AppOption = "dbeaver" | "pgadmin";
+type RdsOption = "terminal" | "gui" | "web" | "rdp";
+
+// RDS options per account kind: web accounts open in the browser or via a downloaded .rdp file.
+const RDS_OPTIONS: Record<"session" | "web", { id: RdsOption; label: string; description: string }[]> = {
+  session: [
+    { id: "terminal", label: "Terminal", description: "Open a command-line session directly in your browser." },
+    { id: "gui", label: "GUI", description: "Launch a full graphical desktop session in your browser." },
+  ],
+  web: [
+    { id: "web", label: "Web", description: "Open the RDS session directly in your browser." },
+    { id: "rdp", label: "Download RDP File", description: "Save an .rdp file to connect with your native client." },
+  ],
+};
+type AppOption = "dbeaver" | "pgadmin" | "xecure";
+
+// Application options per account kind: web accounts launch through the Xecure Access agent.
+const APP_OPTIONS: Record<"session" | "web", { id: AppOption; label: string; description: string }[]> = {
+  session: [
+    { id: "dbeaver", label: "DBeaver", description: "Connect using the DBeaver database client." },
+    { id: "pgadmin", label: "pgAdmin", description: "Connect using the pgAdmin PostgreSQL client." },
+  ],
+  web: [
+    { id: "xecure", label: "Xecure Access", description: "Launch through the Xecure Access desktop agent." },
+  ],
+};
 
 const RESOURCE = "http://10.20.0.94:8766/login";
 
@@ -30,6 +53,7 @@ type Account = {
   user: string;
   // Accounts without connect methods only expose host credentials.
   hasMethods: boolean;
+  rdsKind?: "session" | "web";
   host: {
     host: string;
     port: string;
@@ -92,8 +116,9 @@ const ACCOUNTS: Account[] = [
   {
     id: "a1",
     label: "http://10.20.0.44:8766/login",
-    user: "svc-portal",
+    user: "svc-portal (web)",
     hasMethods: true,
+    rdsKind: "web",
     host: {
       host: "pam.miniorange.in",
       port: "3389",
@@ -199,6 +224,24 @@ function HostCell({ label, children }: { label: string; children: React.ReactNod
       <div className="flex min-h-[44px] min-w-0 items-center gap-2 px-3.5 py-1.5">{children}</div>
     </div>
   );
+}
+
+// Builds a minimal .rdp file for the account so a native Remote Desktop client can open it.
+function downloadRdp(account: Account) {
+  const { host, port, username } = account.host;
+  const body = [
+    `full address:s:${host}:${port}`,
+    `username:s:${username}`,
+    "prompt for credentials:i:1",
+    "screen mode id:i:2",
+    "authentication level:i:2",
+  ].join("\r\n");
+  const url = URL.createObjectURL(new Blob([body], { type: "application/x-rdp" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${account.user.replace(/[^a-z0-9-]+/gi, "-").replace(/-+$/, "")}.rdp`;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 function CertificateDownloads({ account }: { account: Account }) {
@@ -383,10 +426,16 @@ function RadioOption({
 
 function ConnectDialog({ onClose }: { onClose: () => void }) {
   const [method, setMethod] = useState<Method>("web");
-  const [rdsOption, setRdsOption] = useState<RdsOption>("terminal");
-  const [appOption, setAppOption] = useState<AppOption>("dbeaver");
   const [moreOpen, setMoreOpen] = useState(false);
   const [account, setAccount] = useState(ACCOUNTS[0]);
+  const appOptions = APP_OPTIONS[account.rdsKind ?? "session"];
+  const [appChoice, setAppOption] = useState<AppOption>(appOptions[0].id);
+  const appOption = appOptions.some((o) => o.id === appChoice) ? appChoice : appOptions[0].id;
+  const appLabel = appOptions.find((o) => o.id === appOption)?.label;
+  const rdsOptions = RDS_OPTIONS[account.rdsKind ?? "session"];
+  const [rdsChoice, setRdsOption] = useState<RdsOption>(rdsOptions[0].id);
+  // Fall back to the account's first option when switching between account kinds.
+  const rdsOption = rdsOptions.some((o) => o.id === rdsChoice) ? rdsChoice : rdsOptions[0].id;
   const [duration, setDuration] = useState("Life Time");
   const [accountOpen, setAccountOpen] = useState(false);
   const [durationOpen, setDurationOpen] = useState(false);
@@ -603,35 +652,25 @@ function ConnectDialog({ onClose }: { onClose: () => void }) {
 
               <div role="radiogroup" className="flex flex-col gap-2 pt-3">
                 {method === "web" ? (
-                  <>
+                  rdsOptions.map((o) => (
                     <RadioOption
-                      label="Terminal"
-                      description="Open a command-line session directly in your browser."
-                      checked={rdsOption === "terminal"}
-                      onSelect={() => setRdsOption("terminal")}
+                      key={o.id}
+                      label={o.label}
+                      description={o.description}
+                      checked={rdsOption === o.id}
+                      onSelect={() => setRdsOption(o.id)}
                     />
-                    <RadioOption
-                      label="GUI"
-                      description="Launch a full graphical desktop session in your browser."
-                      checked={rdsOption === "gui"}
-                      onSelect={() => setRdsOption("gui")}
-                    />
-                  </>
+                  ))
                 ) : (
-                  <>
+                  appOptions.map((o) => (
                     <RadioOption
-                      label="DBeaver"
-                      description="Connect using the DBeaver database client."
-                      checked={appOption === "dbeaver"}
-                      onSelect={() => setAppOption("dbeaver")}
+                      key={o.id}
+                      label={o.label}
+                      description={o.description}
+                      checked={appOption === o.id}
+                      onSelect={() => setAppOption(o.id)}
                     />
-                    <RadioOption
-                      label="pgAdmin"
-                      description="Connect using the pgAdmin PostgreSQL client."
-                      checked={appOption === "pgadmin"}
-                      onSelect={() => setAppOption("pgadmin")}
-                    />
-                  </>
+                  ))
                 )}
               </div>
             </section>
@@ -672,17 +711,34 @@ function ConnectDialog({ onClose }: { onClose: () => void }) {
 
           {account.hasMethods && (
             <button
-              onClick={() =>
+              onClick={() => {
+                if (method === "web" && rdsOption === "rdp") {
+                  downloadRdp(account);
+                  setStatus("Downloaded RDP file");
+                  return;
+                }
+                const label = rdsOptions.find((o) => o.id === rdsOption)?.label;
                 setStatus(
                   method === "web"
-                    ? `Launching RDS ${rdsOption === "terminal" ? "Terminal" : "GUI"} session...`
-                    : `Opening ${appOption === "dbeaver" ? "DBeaver" : "pgAdmin"}...`,
-                )
-              }
+                    ? `Launching RDS ${label} session...`
+                    : appOption === "xecure"
+                      ? "Launching Xecure Access..."
+                      : `Opening ${appLabel}...`,
+                );
+              }}
               className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-[13px] font-semibold text-white shadow-lg shadow-indigo-500/20 transition hover:bg-indigo-700"
             >
-              Connect
-              <ArrowRight className="size-4" />
+              {method === "web" && rdsOption === "rdp" ? (
+                <>
+                  Download
+                  <Download className="size-4" />
+                </>
+              ) : (
+                <>
+                  {method === "application" && appOption === "xecure" ? "Launch" : "Connect"}
+                  <ArrowRight className="size-4" />
+                </>
+              )}
             </button>
           )}
         </div>
