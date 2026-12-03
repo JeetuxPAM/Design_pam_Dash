@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Bell, ChevronDown, Search, Sun } from 'lucide-react'
 
 const a = (f: string) => `${import.meta.env.BASE_URL}assets/${f}`
@@ -20,108 +20,130 @@ const single = (src: string) => (
   </span>
 )
 
-const navItems: NavItem[] = [
+// Order and contents follow the "left nav bar" design. `children` makes an expandable group.
+const navItems: (NavItem & { activeIcon?: ReactNode; children?: string[] })[] = [
   { label: 'Dashboard', icon: layered('1ddcb.svg', '3cd6c.svg', '12.5%'), badge: '4' },
   { label: 'Assets', icon: single('337d6.svg'), chevron: true },
   { label: 'System Users', icon: layered('3f01d.svg', 'cc920.svg', '8.33%'), chevron: true },
   { label: 'Setup 2FA', icon: <span className="block size-6 pl-px">{layered('79670.svg', 'c0205.svg', '0', 22)}</span>, chevron: true },
-  { label: 'Policy', icon: single('4ff09.svg'), chevron: true },
+  {
+    label: 'Policy',
+    icon: single('4ff09.svg'),
+    activeIcon: single('policy-active.svg'),
+    chevron: true,
+    children: ['App Policy', 'Password Policy'],
+  },
   { label: 'Authentication', icon: layered('3f01d.svg', 'd04b1.svg', '12.5% 8.33%'), chevron: true },
   { label: 'Customization', icon: layered('9fd93.svg', '6c8f2.svg', '12.5%'), chevron: true },
   { label: 'Users', icon: single('6c678.svg'), chevron: true },
-  { label: 'Capabilities', icon: single('b1b01.svg'), chevron: true },
   { label: 'Groups', icon: single('1a63e.svg'), chevron: true },
   { label: 'Reports', icon: single('85575.svg'), chevron: true },
-  { label: 'License', icon: single('96ce8.svg'), chevron: true },
 ]
 
 const label16 = "font-['Poppins_Medium:Regular'] text-[16px] leading-[normal] whitespace-nowrap"
+const BLUE = '#5177ff'
 
-function NavRow({ item }: { item: NavItem }) {
+function Chevron({ active, open }: { active?: boolean; open?: boolean }) {
   return (
-    <a href="#" className="relative flex h-[52px] w-[266px] items-center pr-5 pl-9 transition-colors hover:bg-[rgba(81,119,255,0.03)]">
-      {item.icon}
-      <span className={`ml-[13px] text-[#717171] ${label16}`}>{item.label}</span>
-      {item.badge && (
-        <span className="relative mb-[6px] ml-[9px] flex size-[12px] items-center justify-center self-center">
-          <img alt="" className="absolute inset-0 block size-full max-w-none" src={a('46237.svg')} />
-          <span className="relative font-['Roboto:Medium'] text-[8px] leading-[10px] font-medium text-[#717171]" style={{ fontVariationSettings: '"wdth" 100' }}>
-            {item.badge}
-          </span>
-        </span>
-      )}
-      {item.chevron && <img alt="" className="ml-auto block size-[18px] max-w-none" src={a('58cee.svg')} />}
-    </a>
-  )
-}
-
-/** Vertical connector made from a horizontal line asset rotated -90deg, as in the design. */
-function VLine({ src, top, h }: { src: string; top: number; h: number }) {
-  return (
-    <div className="absolute left-[45px] flex w-0 items-center justify-center" style={{ top, height: h }}>
-      <div className="flex-none -rotate-90">
-        <div className="relative h-0" style={{ width: h }}>
-          <div className="absolute inset-[-1px_0_0_0]">
-            <img alt="" className="block size-full max-w-none" src={a(src)} />
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-function HLine({ src, top, left }: { src: string; top: number; left: number }) {
-  return (
-    <div className="absolute h-0 w-[12px]" style={{ top, left }}>
-      <div className="absolute inset-[-1px_0_0_0]">
-        <img alt="" className="block size-full max-w-none" src={a(src)} />
-      </div>
-    </div>
+    <svg
+      aria-hidden
+      viewBox="0 0 18 18"
+      className={`ml-auto block size-[18px] shrink-0 transition-transform ${open === false ? '-rotate-90' : ''}`}
+      fill={active ? BLUE : '#717171'}
+    >
+      <path d="M9 11.531L4.5 7.031L5.306 6.225L9 9.937L12.694 6.243L13.5 7.05L9 11.531Z" />
+    </svg>
   )
 }
 
 function SideNav() {
-  const sub = [
-    { label: 'Product Settings', active: true },
-    { label: 'License' },
-    { label: 'Storage' },
-  ]
+  const [openGroup, setOpenGroup] = useState<string | null>('Policy')
+  const [activeSub, setActiveSub] = useState({ group: 'Policy', item: 'App Policy' })
+
   return (
     <aside className="flex h-full w-[266px] shrink-0 flex-col border-r border-solid border-[#d9d9d9] bg-white">
-      <div className="h-[100px] shrink-0 pt-[42px] pl-[41px]" />
+      <div className="h-[100px] shrink-0 pt-[40.5px] pl-[40px]">
+        <img alt="PAM" src={a('logo.svg')} width={26} height={38} className="block" />
+      </div>
 
       <nav className="min-h-0 flex-1 overflow-x-clip overflow-y-auto">
-        {navItems.map((item) => (
-          <NavRow key={item.label} item={item} />
-        ))}
+        {navItems.map((item) => {
+          const active = activeSub.group === item.label
+          const open = openGroup === item.label
 
-        <div className="border-l-4 border-solid border-[#5177ff]">
-          <a href="#" className="flex h-[52px] items-center bg-[rgba(81,119,255,0.05)] pr-5 pl-[32.5px]">
-            {single('44f0e.svg')}
-            <span className={`ml-[16.5px] text-[#5177ff] font-['Poppins_SemiBold:Regular'] text-[16px] leading-[normal] whitespace-nowrap`}>Settings</span>
-            <img alt="" className="ml-auto block size-[18px] max-w-none" src={a('55c58.svg')} />
-          </a>
-          <div className="relative h-[126px]">
-            <VLine src="bcf7c.svg" top={0} h={30} />
-            <VLine src="564e3.svg" top={20} h={37} />
-            <VLine src="eb77d.svg" top={42} h={45.002} />
-            <VLine src="3ab0d.svg" top={87} h={21} />
-            <HLine src="dd726.svg" top={20.82} left={41} />
-            <HLine src="0671f.svg" top={62.51} left={45} />
-            <HLine src="0671f.svg" top={108.51} left={44} />
-            {sub.map((s) => (
-              <a key={s.label} href="#" className="flex h-[42px] items-center pl-[73px]">
-                <span
-                  className={`font-['Poppins_Medium:Regular'] text-[14px] leading-[normal] whitespace-nowrap ${s.active ? 'text-[#5177ff]' : 'text-[#717171] hover:text-[#2d3748]'}`}
-                >
-                  {s.label}
-                </span>
+          if (!item.children) {
+            return (
+              <a
+                key={item.label}
+                href="#"
+                className="relative flex h-[52px] w-[266px] items-center pr-5 pl-9 transition-colors hover:bg-[rgba(81,119,255,0.03)]"
+              >
+                {item.icon}
+                <span className={`ml-[13px] text-[#717171] ${label16}`}>{item.label}</span>
+                {item.badge && (
+                  <span
+                    className="mb-[12px] ml-[3px] flex size-[12px] items-center justify-center rounded-full bg-[rgba(81,119,255,0.2)] font-['Roboto:Medium'] text-[8px] leading-none font-medium"
+                    style={{ color: BLUE }}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+                {item.chevron && <Chevron />}
               </a>
-            ))}
-          </div>
-        </div>
+            )
+          }
+
+          return (
+            <div key={item.label} className={active ? 'shadow-[inset_4px_0_0_#5177ff]' : ''}>
+              <button
+                type="button"
+                aria-expanded={open}
+                onClick={() => setOpenGroup(open ? null : item.label)}
+                className={`flex h-[52px] w-[266px] items-center pr-5 pl-9 text-left transition-colors ${
+                  active ? 'bg-[rgba(81,119,255,0.05)]' : 'hover:bg-[rgba(81,119,255,0.03)]'
+                }`}
+              >
+                {active ? item.activeIcon ?? item.icon : item.icon}
+                <span
+                  className={`ml-[13px] text-[16px] leading-[normal] whitespace-nowrap ${
+                    active ? "font-['Poppins_SemiBold:Regular'] text-[#5177ff]" : "font-['Poppins_Medium:Regular'] text-[#717171]"
+                  }`}
+                >
+                  {item.label}
+                </span>
+                <Chevron active={active} open={open} />
+              </button>
+              {open &&
+                item.children.map((child) => {
+                  const current = active && activeSub.item === child
+                  return (
+                    <a
+                      key={child}
+                      href="#"
+                      aria-current={current ? 'page' : undefined}
+                      onClick={(e) => {
+                        e.preventDefault()
+                        setActiveSub({ group: item.label, item: child })
+                      }}
+                      className="group flex h-[42px] items-center pl-[46px]"
+                    >
+                      <span className={`size-1 shrink-0 rounded-full ${current ? 'bg-[#5177ff]' : 'bg-[#cbcbcb]'}`} />
+                      <span
+                        className={`ml-[23px] font-['Poppins_Medium:Regular'] text-[14px] leading-[normal] whitespace-nowrap ${
+                          current ? 'text-[#5177ff]' : 'text-[#717171] group-hover:text-[#2d3748]'
+                        }`}
+                      >
+                        {child}
+                      </span>
+                    </a>
+                  )
+                })}
+            </div>
+          )
+        })}
       </nav>
 
-      <div className="shrink-0 px-[18px] py-[18px]">
+      <div className="shrink-0 px-[18px] pt-[18px] pb-[27px]">
         <button className="relative h-[50px] w-[231px] overflow-hidden rounded-[6px] bg-[#2d3748]">
           <div
             className="pointer-events-none absolute top-[-4.784px] left-[45.03px] h-[109.722px] w-[376.7px] mask-alpha mask-intersect mask-no-clip mask-no-repeat mask-position-[-45.034px_4.784px] mask-size-[231px_50px]"
