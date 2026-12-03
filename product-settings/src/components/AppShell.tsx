@@ -1,178 +1,180 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
-import { Bell, ChevronDown, Search, Sun } from 'lucide-react'
+import {
+  Bell,
+  ChartColumn,
+  ChevronDown,
+  Fingerprint,
+  Headset,
+  LayoutDashboard,
+  Palette,
+  ScrollText,
+  Search,
+  Server,
+  Settings,
+  ShieldCheck,
+  Sun,
+  User,
+  UserCog,
+  Users,
+  type LucideIcon,
+} from 'lucide-react'
 
 const a = (f: string) => `${import.meta.env.BASE_URL}assets/${f}`
 
-type NavItem = { label: string; icon: ReactNode; chevron?: boolean; badge?: string }
+type NavItem = { label: string; icon: LucideIcon; badge?: string; children?: string[] }
+type NavSection = { label?: string; items: NavItem[] }
 
-/** Icons are layered exactly as in the design: an empty 24dp frame plus the glyph group inset inside it. */
-const layered = (base: string, glyph: string, inset: string, size = 24) => (
-  <span className="relative block shrink-0 overflow-clip" style={{ width: size, height: size }}>
-    <img alt="" className="absolute inset-0 block size-full max-w-none" src={a(base)} />
-    <span className="absolute" style={{ inset }}>
-      <img alt="" className="absolute inset-0 block size-full max-w-none" src={a(glyph)} />
-    </span>
-  </span>
-)
-const single = (src: string) => (
-  <span className="relative block size-6 shrink-0">
-    <img alt="" className="absolute inset-0 block size-full max-w-none" src={a(src)} />
-  </span>
-)
-
-// Order and contents follow the "left nav bar" design. `children` makes an expandable group.
-const navItems: (NavItem & { activeIcon?: ReactNode; children?: string[] })[] = [
-  { label: 'Dashboard', icon: layered('1ddcb.svg', '3cd6c.svg', '12.5%'), badge: '4' },
-  { label: 'Assets', icon: single('337d6.svg'), chevron: true },
-  { label: 'System Users', icon: layered('3f01d.svg', 'cc920.svg', '8.33%'), chevron: true },
-  { label: 'Setup 2FA', icon: <span className="block size-6 pl-px">{layered('79670.svg', 'c0205.svg', '0', 22)}</span>, chevron: true },
+// Grouped the way B2B admin consoles usually are: overview first, then access control,
+// the user directory, insights and finally administration.
+const sections: NavSection[] = [
+  { items: [{ label: 'Dashboard', icon: LayoutDashboard, badge: '4' }] },
   {
-    label: 'Policy',
-    icon: single('4ff09.svg'),
-    activeIcon: single('policy-active.svg'),
-    chevron: true,
-    children: ['App Policy', 'Password Policy'],
+    label: 'Access',
+    items: [
+      { label: 'Assets', icon: Server },
+      { label: 'System Users', icon: UserCog },
+      { label: 'Policy', icon: ScrollText, children: ['App Policy', 'Password Policy'] },
+      { label: 'Authentication', icon: Fingerprint },
+      { label: 'Setup 2FA', icon: ShieldCheck },
+    ],
   },
-  { label: 'Authentication', icon: layered('3f01d.svg', 'd04b1.svg', '12.5% 8.33%'), chevron: true },
-  { label: 'Customization', icon: layered('9fd93.svg', '6c8f2.svg', '12.5%'), chevron: true },
-  { label: 'Users', icon: single('6c678.svg'), chevron: true },
-  { label: 'Groups', icon: single('1a63e.svg'), chevron: true },
-  { label: 'Reports', icon: single('85575.svg'), chevron: true },
-  // Not in the nav design; added so this page's own entry is in the nav, styled like Policy.
   {
-    label: 'Settings',
-    icon: single('settings.svg'),
-    activeIcon: single('settings-active.svg'),
-    chevron: true,
-    children: ['Product Settings', 'License', 'Storage'],
+    label: 'Directory',
+    items: [
+      { label: 'Users', icon: User },
+      { label: 'Groups', icon: Users },
+    ],
+  },
+  { label: 'Insights', items: [{ label: 'Reports', icon: ChartColumn }] },
+  {
+    label: 'Administration',
+    items: [
+      { label: 'Customization', icon: Palette },
+      { label: 'Settings', icon: Settings, children: ['Product Settings', 'License', 'Storage'] },
+    ],
   },
 ]
 
-const label16 = "font-['Poppins_Medium:Regular'] text-[16px] leading-[normal] whitespace-nowrap"
-const BLUE = '#5177ff'
-
-// The design uses the same down chevron whether a group is open or closed.
-function Chevron({ active }: { active?: boolean }) {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 18 18"
-      className="ml-auto block size-[18px] shrink-0"
-      fill={active ? BLUE : '#717171'}
-    >
-      <path d="M9 11.531L4.5 7.031L5.306 6.225L9 9.937L12.694 6.243L13.5 7.05L9 11.531Z" />
-    </svg>
-  )
-}
+const rowBase =
+  'group flex h-[var(--nav-row)] w-full items-center gap-3 rounded-lg px-3 text-left text-[13.5px] transition-colors'
+const iconProps = { size: 18, strokeWidth: 1.75, className: 'shrink-0' }
 
 function SideNav() {
   const [openGroup, setOpenGroup] = useState<string | null>('Settings')
-  const [activeSub, setActiveSub] = useState({ group: 'Settings', item: 'Product Settings' })
+  const [active, setActive] = useState({ group: 'Settings', item: 'Product Settings' })
 
   return (
     <aside
-      className="flex h-full w-[266px] shrink-0 flex-col border-r border-solid border-[#d9d9d9] bg-white"
+      className="flex h-full w-[248px] shrink-0 flex-col border-r border-zinc-200 bg-white"
       style={
         {
-          // Design sizes (100px header, 52px rows, 42px sub-rows) on screens tall enough to show them;
-          // on shorter screens everything shrinks together so the whole nav and Contact Us still fit.
-          // 95px = Contact Us block; 13.5 ≈ 11 rows + 3 sub-rows at 42/52 of a row.
-          '--nav-head': 'clamp(64px, 10.6dvh, 100px)',
-          '--nav-row': 'clamp(36px, calc((100dvh - var(--nav-head) - 95px) / 13.5), 52px)',
-          '--nav-sub': 'calc(var(--nav-row) * 0.8077)',
+          // Rows are 38px on tall screens and shrink (to 28px at most) so the whole nav fits
+          // without scrolling on common laptop heights. 295px = header, footer, padding and
+          // section labels; 13.7 ≈ 11 rows + 3 sub-rows at 0.9 of a row.
+          '--nav-row': 'clamp(28px, calc((100dvh - 295px) / 13.7), 38px)',
+          '--nav-sub': 'calc(var(--nav-row) * 0.9)',
         } as CSSProperties
       }
     >
-      <div className="flex h-[var(--nav-head)] shrink-0 items-center pl-9">
-        <img alt="miniOrange" src={a('logo.svg')} width={150} height={27} className="block h-auto w-[150px]" />
+      <div className="flex h-16 shrink-0 items-center border-b border-zinc-200 px-5">
+        <img alt="miniOrange" src={a('logo.svg')} width={132} height={24} className="block h-auto w-[132px]" />
       </div>
 
-      <nav className="min-h-0 flex-1 overflow-x-clip overflow-y-auto">
-        {navItems.map((item) => {
-          const active = activeSub.group === item.label
-          const open = openGroup === item.label
+      <nav aria-label="Main" className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
+        {sections.map((section, i) => (
+          <div key={section.label ?? i}>
+            {section.label && (
+              <div className="px-3 pt-2 pb-1 text-[11px] font-semibold tracking-[0.06em] text-zinc-400 uppercase">
+                {section.label}
+              </div>
+            )}
+            <ul className="space-y-0.5">
+              {section.items.map((item) => {
+                const Icon = item.icon
+                const inGroup = active.group === item.label
 
-          if (!item.children) {
-            return (
-              <a
-                key={item.label}
-                href="#"
-                className="relative flex h-[var(--nav-row)] w-[266px] items-center pr-5 pl-9 transition-colors hover:bg-[rgba(81,119,255,0.03)]"
-              >
-                {item.icon}
-                <span className={`ml-[13px] text-[#717171] ${label16}`}>{item.label}</span>
-                {item.badge && (
-                  <span
-                    className="mb-[12px] ml-[3px] flex size-[12px] items-center justify-center rounded-full bg-[rgba(81,119,255,0.2)] font-['Roboto:Medium'] text-[8px] leading-none font-medium"
-                    style={{ color: BLUE }}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-                {item.chevron && <Chevron />}
-              </a>
-            )
-          }
-
-          return (
-            <div key={item.label} className={active ? 'shadow-[inset_4px_0_0_#5177ff]' : ''}>
-              <button
-                type="button"
-                aria-expanded={open}
-                onClick={() => setOpenGroup(open ? null : item.label)}
-                className={`flex h-[var(--nav-row)] w-[266px] items-center pr-5 pl-9 text-left transition-colors ${
-                  active ? 'bg-[rgba(81,119,255,0.05)]' : 'hover:bg-[rgba(81,119,255,0.03)]'
-                }`}
-              >
-                {active ? item.activeIcon ?? item.icon : item.icon}
-                <span
-                  className={`ml-[13px] text-[16px] leading-[normal] whitespace-nowrap ${
-                    active ? "font-['Poppins_SemiBold:Regular'] text-[#5177ff]" : "font-['Poppins_Medium:Regular'] text-[#717171]"
-                  }`}
-                >
-                  {item.label}
-                </span>
-                <Chevron active={active} />
-              </button>
-              {open &&
-                item.children.map((child) => {
-                  const current = active && activeSub.item === child
+                if (!item.children) {
                   return (
-                    <a
-                      key={child}
-                      href="#"
-                      aria-current={current ? 'page' : undefined}
-                      onClick={(e) => {
-                        e.preventDefault()
-                        setActiveSub({ group: item.label, item: child })
-                      }}
-                      className="group flex h-[var(--nav-sub)] items-center pl-[46px]"
-                    >
-                      <span className={`size-1 shrink-0 rounded-full ${current ? 'bg-[#5177ff]' : 'bg-[#cbcbcb]'}`} />
-                      <span
-                        className={`ml-[23px] font-['Poppins_Medium:Regular'] text-[14px] leading-[normal] whitespace-nowrap ${
-                          current ? 'text-[#5177ff]' : 'text-[#717171] group-hover:text-[#2d3748]'
-                        }`}
-                      >
-                        {child}
-                      </span>
-                    </a>
+                    <li key={item.label}>
+                      <a href="#" className={`${rowBase} font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900`}>
+                        <Icon {...iconProps} className="shrink-0 text-zinc-400 group-hover:text-zinc-600" />
+                        <span className="truncate">{item.label}</span>
+                        {item.badge && (
+                          <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-brand/10 px-1.5 text-[11px] font-semibold text-brand">
+                            {item.badge}
+                          </span>
+                        )}
+                      </a>
+                    </li>
                   )
-                })}
-            </div>
-          )
-        })}
+                }
+
+                const open = openGroup === item.label
+                return (
+                  <li key={item.label}>
+                    <button
+                      type="button"
+                      aria-expanded={open}
+                      onClick={() => setOpenGroup(open ? null : item.label)}
+                      className={`${rowBase} ${
+                        inGroup ? 'font-semibold text-zinc-900' : 'font-medium text-zinc-600 hover:text-zinc-900'
+                      } hover:bg-zinc-100`}
+                    >
+                      <Icon
+                        {...iconProps}
+                        className={`shrink-0 ${inGroup ? 'text-brand' : 'text-zinc-400 group-hover:text-zinc-600'}`}
+                      />
+                      <span className="truncate">{item.label}</span>
+                      <ChevronDown
+                        size={16}
+                        strokeWidth={2}
+                        className={`ml-auto shrink-0 text-zinc-400 transition-transform ${open ? '' : '-rotate-90'}`}
+                      />
+                    </button>
+                    {open && (
+                      <ul className="mt-0.5 mb-1 ml-[21px] space-y-0.5 border-l border-zinc-200 pl-2.5">
+                        {item.children.map((child) => {
+                          const current = inGroup && active.item === child
+                          return (
+                            <li key={child} className="relative">
+                              {current && (
+                                <span className="absolute top-1/2 -left-[11px] h-4 w-0.5 -translate-y-1/2 rounded-full bg-brand" />
+                              )}
+                              <a
+                                href="#"
+                                aria-current={current ? 'page' : undefined}
+                                onClick={(e) => {
+                                  e.preventDefault()
+                                  setActive({ group: item.label, item: child })
+                                }}
+                                className={`flex h-[var(--nav-sub)] items-center rounded-md px-2.5 text-[13px] transition-colors ${
+                                  current
+                                    ? 'bg-brand/[0.08] font-medium text-brand'
+                                    : 'text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900'
+                                }`}
+                              >
+                                {child}
+                              </a>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        ))}
       </nav>
 
-      <div className="shrink-0 px-[18px] pt-[18px] pb-[27px]">
-        <button className="relative h-[50px] w-[231px] overflow-hidden rounded-[6px] bg-[#2d3748]">
-          <div
-            className="pointer-events-none absolute top-[-4.784px] left-[45.03px] h-[109.722px] w-[376.7px] mask-alpha mask-intersect mask-no-clip mask-no-repeat mask-position-[-45.034px_4.784px] mask-size-[231px_50px]"
-            style={{ maskImage: `url("${a('32d1c.svg')}")` }}
-          >
-            <img alt="" className="absolute inset-0 block size-full max-w-none" src={a('78fc8.svg')} />
-          </div>
-          <span className="relative font-['Poppins_SemiBold:Regular'] text-[16px] leading-[normal] text-white">Contact Us</span>
+      <div className="shrink-0 border-t border-zinc-200 p-3">
+        <button
+          type="button"
+          className="flex h-10 w-full items-center gap-3 rounded-lg border border-zinc-200 px-3 text-[13.5px] font-medium text-zinc-700 shadow-xs transition-colors hover:border-zinc-300 hover:bg-zinc-50"
+        >
+          <Headset {...iconProps} className="shrink-0 text-zinc-500" />
+          Contact Us
         </button>
       </div>
     </aside>
