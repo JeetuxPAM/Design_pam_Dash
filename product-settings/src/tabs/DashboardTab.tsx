@@ -5,7 +5,7 @@ import { SectionHeading, SettingCard, SettingRow, Toggle } from '../components/u
 export default function DashboardTab() {
   const { values: v, set, changed } = useSettings()
   return (
-    <div className="max-w-4xl space-y-5">
+    <div className="space-y-5">
       <SectionHeading title="Dashboard" description="Recording and live monitoring of user sessions." />
 
       <SettingCard title="Session Recording" icon={<Video className="h-3.5 w-3.5" />}>

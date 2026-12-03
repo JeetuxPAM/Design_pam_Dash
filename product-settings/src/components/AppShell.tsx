@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Bell, ChevronDown, Search, Sun } from 'lucide-react'
 
 const a = (f: string) => `${import.meta.env.BASE_URL}assets/${f}`
@@ -70,9 +70,21 @@ function SideNav() {
   const [activeSub, setActiveSub] = useState({ group: 'Settings', item: 'Product Settings' })
 
   return (
-    <aside className="flex h-full w-[266px] shrink-0 flex-col border-r border-solid border-[#d9d9d9] bg-white">
-      <div className="h-[100px] shrink-0 pt-[40.5px] pl-[40px]">
-        <img alt="PAM" src={a('logo.svg')} width={26} height={38} className="block" />
+    <aside
+      className="flex h-full w-[266px] shrink-0 flex-col border-r border-solid border-[#d9d9d9] bg-white"
+      style={
+        {
+          // Design sizes (100px header, 52px rows, 42px sub-rows) on screens tall enough to show them;
+          // on shorter screens everything shrinks together so the whole nav and Contact Us still fit.
+          // 95px = Contact Us block; 13.5 ≈ 11 rows + 3 sub-rows at 42/52 of a row.
+          '--nav-head': 'clamp(64px, 10.6dvh, 100px)',
+          '--nav-row': 'clamp(36px, calc((100dvh - var(--nav-head) - 95px) / 13.5), 52px)',
+          '--nav-sub': 'calc(var(--nav-row) * 0.8077)',
+        } as CSSProperties
+      }
+    >
+      <div className="flex h-[var(--nav-head)] shrink-0 items-center pl-9">
+        <img alt="miniOrange" src={a('logo.svg')} width={150} height={27} className="block h-auto w-[150px]" />
       </div>
 
       <nav className="min-h-0 flex-1 overflow-x-clip overflow-y-auto">
@@ -85,7 +97,7 @@ function SideNav() {
               <a
                 key={item.label}
                 href="#"
-                className="relative flex h-[52px] w-[266px] items-center pr-5 pl-9 transition-colors hover:bg-[rgba(81,119,255,0.03)]"
+                className="relative flex h-[var(--nav-row)] w-[266px] items-center pr-5 pl-9 transition-colors hover:bg-[rgba(81,119,255,0.03)]"
               >
                 {item.icon}
                 <span className={`ml-[13px] text-[#717171] ${label16}`}>{item.label}</span>
@@ -108,7 +120,7 @@ function SideNav() {
                 type="button"
                 aria-expanded={open}
                 onClick={() => setOpenGroup(open ? null : item.label)}
-                className={`flex h-[52px] w-[266px] items-center pr-5 pl-9 text-left transition-colors ${
+                className={`flex h-[var(--nav-row)] w-[266px] items-center pr-5 pl-9 text-left transition-colors ${
                   active ? 'bg-[rgba(81,119,255,0.05)]' : 'hover:bg-[rgba(81,119,255,0.03)]'
                 }`}
               >
@@ -134,7 +146,7 @@ function SideNav() {
                         e.preventDefault()
                         setActiveSub({ group: item.label, item: child })
                       }}
-                      className="group flex h-[42px] items-center pl-[46px]"
+                      className="group flex h-[var(--nav-sub)] items-center pl-[46px]"
                     >
                       <span className={`size-1 shrink-0 rounded-full ${current ? 'bg-[#5177ff]' : 'bg-[#cbcbcb]'}`} />
                       <span
