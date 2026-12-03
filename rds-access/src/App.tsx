@@ -365,7 +365,7 @@ function RadioOption({
           }`}
         >
           {checked && (
-            <img alt="" src="/assets/ac550.svg" width={10} height={10} className="block" />
+            <img alt="" src={`${import.meta.env.BASE_URL}assets/ac550.svg`} width={10} height={10} className="block" />
           )}
         </span>
       </span>
