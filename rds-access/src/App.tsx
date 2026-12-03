@@ -482,7 +482,7 @@ function ConnectDialog({ onClose }: { onClose: () => void }) {
   }, [status]);
 
   const tabs: { id: Method; label: string; icon: React.ReactNode }[] = [
-    { id: "web", label: "RDS", icon: <Monitor className="size-4" /> },
+    { id: "web", label: "Web", icon:<Monitor className="size-4" /> },
     { id: "application", label: "Application", icon: <AppWindow className="size-4" /> },
   ];
 
