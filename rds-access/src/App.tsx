@@ -717,8 +717,17 @@ function ConnectDialog({ onClose }: { onClose: () => void }) {
               }}
               className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-[13px] font-semibold text-white shadow-lg shadow-indigo-500/20 transition hover:bg-indigo-700"
             >
-              Connect
-              <ArrowRight className="size-4" />
+              {method === "web" && rdsOption === "rdp" ? (
+                <>
+                  Download
+                  <Download className="size-4" />
+                </>
+              ) : (
+                <>
+                  Connect
+                  <ArrowRight className="size-4" />
+                </>
+              )}
             </button>
           )}
         </div>
