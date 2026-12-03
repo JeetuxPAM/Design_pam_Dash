@@ -28,7 +28,7 @@ const RDS_OPTIONS: Record<"session" | "web", { id: RdsOption; label: string; des
     { id: "gui", label: "GUI", description: "Launch a full graphical desktop session in your browser." },
   ],
   web: [
-    { id: "web", label: "Web", description: "Open the RDS session directly in your browser." },
+    { id: "web", label: "Browser", description:"Open the RDS session directly in your browser." },
     { id: "rdp", label: "Download RDP File", description: "Save an .rdp file to connect with your native client." },
   ],
 };
@@ -482,7 +482,7 @@ function ConnectDialog({ onClose }: { onClose: () => void }) {
   }, [status]);
 
   const tabs: { id: Method; label: string; icon: React.ReactNode }[] = [
-    { id: "web", label: "RDS", icon: <Monitor className="size-4" /> },
+    { id: "web", label: "Web", icon:<Monitor className="size-4" /> },
     { id: "application", label: "Application", icon: <AppWindow className="size-4" /> },
   ];
 
@@ -720,7 +720,9 @@ function ConnectDialog({ onClose }: { onClose: () => void }) {
                 const label = rdsOptions.find((o) => o.id === rdsOption)?.label;
                 setStatus(
                   method === "web"
-                    ? `Launching RDS ${label} session...`
+                    ? rdsOption === "web"
+                      ? "Opening RDS session in your browser..."
+                      : `Launching RDS ${label} session...`
                     : appOption === "xecure"
                       ? "Launching Xecure Access..."
                       : `Opening ${appLabel}...`,
