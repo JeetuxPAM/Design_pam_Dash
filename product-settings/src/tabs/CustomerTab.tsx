@@ -38,7 +38,7 @@ export default function CustomerTab() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="overflow-hidden rounded-lg border border-zinc-200 bg-white">
       <SectionHeading title="Customer" description="License details for your tenant and how long session recordings are kept." />
 
       <SettingCard
@@ -85,7 +85,7 @@ export default function CustomerTab() {
         >
           {v.deleteRecordings === 'Yes' && (
             <div className="space-y-3">
-              <div className="flex items-center gap-3 rounded-md bg-zinc-50 px-3 py-2.5 text-[13px] text-zinc-600">
+              <div className="flex items-center gap-3 rounded-md border border-zinc-200 bg-white px-3 py-2.5 text-[13px] text-zinc-600">
                 Delete recordings older than
                 <NumberInput value={v.recordingRetentionDays} onChange={(x) => set('recordingRetentionDays', x)} min={1} suffix="days" className="w-28" />
               </div>

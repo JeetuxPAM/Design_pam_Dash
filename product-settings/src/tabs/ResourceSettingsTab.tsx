@@ -37,8 +37,8 @@ export default function ResourceSettingsTab() {
   const { changed } = useSettings()
 
   return (
-    <div className="grid grid-cols-[220px_minmax(0,1fr)] gap-8">
-      <nav className="sticky top-6 self-start">
+    <div className="grid grid-cols-[220px_minmax(0,1fr)] overflow-hidden rounded-lg border border-zinc-200 bg-white">
+      <nav className="border-r border-zinc-200 p-3 pt-5">
         <div className="mb-2 px-3 text-[11px] font-medium tracking-wider text-zinc-500 uppercase">Configure</div>
         <ul className="space-y-0.5">
           {sections.map((s) => {
@@ -76,7 +76,7 @@ function ResourcesSection() {
   const { values: v, set, changed } = useSettings()
   const c = (k: keyof Settings) => changed.includes(k)
   return (
-    <div className="space-y-5">
+    <div>
       <SectionHeading title="Resources" description="Control how privileged resources are accessed, revealed and cleaned up across your organization." />
 
       <SettingCard title="Access lifecycle" description="What happens as resource access approaches and passes its expiry." icon={<Timer className="h-3.5 w-3.5" />}>
@@ -101,7 +101,7 @@ function ResourcesSection() {
           control={<Toggle checked={v.expiryNotify} onChange={(x) => set('expiryNotify', x)} label="Resource expiry notification" />}
         >
           {v.expiryNotify && (
-            <div className="flex items-center gap-3 rounded-md bg-zinc-50 px-3 py-2.5 text-[13px] text-zinc-600">
+            <div className="flex items-center gap-3 rounded-md border border-zinc-200 bg-white px-3 py-2.5 text-[13px] text-zinc-600">
               Send reminder
               <NumberInput value={v.expiryNotifyDays} onChange={(x) => set('expiryNotifyDays', x)} min={1} suffix="days" className="w-28" />
               before expiry
@@ -184,7 +184,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 /** Connection fields shown under a proxy toggle; dimmed and inert while the proxy is off. */
 function ProxyFields({ enabled, cols = 'grid-cols-[minmax(0,2fr)_minmax(0,1fr)]', children }: { enabled: boolean; cols?: string; children: ReactNode }) {
   return (
-    <div className={`grid gap-4 rounded-md border border-zinc-200 bg-zinc-50 p-4 transition-opacity ${cols} ${enabled ? '' : 'pointer-events-none opacity-40'}`}>
+    <div className={`grid gap-4 rounded-md border border-zinc-200 bg-white p-4 transition-opacity ${cols} ${enabled ? '' : 'pointer-events-none opacity-40'}`}>
       {children}
     </div>
   )
@@ -196,7 +196,7 @@ function ThickClientSection() {
   const num = (x: string) => Math.max(0, Number(x) || 0)
 
   return (
-    <div className="space-y-5">
+    <div>
       <SectionHeading title="Thick Client Configuration" description="Configure proxy settings for thick client connections." />
 
       <SettingCard title="SSH Proxy" description="Route native SSH clients through the PAM proxy." icon={<SquareTerminal className="h-3.5 w-3.5" />}>
@@ -313,7 +313,7 @@ function ThickClientSection() {
 function SshProxySection() {
   const { values: v, set, changed } = useSettings()
   return (
-    <div className="space-y-5">
+    <div>
       <SectionHeading title="SSH Proxy" description="Allow users to open SSH tunnels to resources through PAM." />
 
       <SettingCard title="SSH Tunnel Settings" description="Tunnels forward a local port to a resource over an authenticated, audited SSH connection." icon={<Network className="h-3.5 w-3.5" />}>

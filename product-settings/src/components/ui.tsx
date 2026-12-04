@@ -155,7 +155,7 @@ export function LockedBadge() {
   )
 }
 
-/** A titled group of related settings rendered as a bordered card. */
+/** A titled group of related settings: one section of the tab's single container. */
 export function SettingCard({
   title,
   description,
@@ -170,8 +170,8 @@ export function SettingCard({
   children: ReactNode
 }) {
   return (
-    <section className="overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
-      <header className="flex items-start justify-between gap-4 border-b border-zinc-200 px-5 py-4">
+    <section className="border-t border-zinc-200 bg-white">
+      <header className="flex items-start justify-between gap-4 border-b border-zinc-100 px-5 pt-5 pb-4">
         <div className="flex items-start gap-3">
           {icon && (
             <span className="mt-0.5 flex h-7 w-7 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-600">
@@ -315,7 +315,7 @@ export function Segmented({ value, options, onChange }: { value: string; options
 
 export function SectionHeading({ title, description }: { title: string; description: string }) {
   return (
-    <div className="mb-5">
+    <div className="px-5 py-5">
       <h2 className="text-[17px] font-semibold tracking-tight text-zinc-900">{title}</h2>
       <p className="mt-1 text-[13px] text-zinc-500">{description}</p>
     </div>

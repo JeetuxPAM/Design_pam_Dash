@@ -183,7 +183,7 @@ function SideNav() {
 
 export default function AppShell({ children }: { children: ReactNode }) {
   return (
-    <div className="flex h-screen bg-[#f5f6f8] text-zinc-800">
+    <div className="flex h-screen bg-white text-zinc-800">
       <SideNav />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-[64px] shrink-0 items-center gap-3 border-b border-[#e5e7eb] bg-white px-6">

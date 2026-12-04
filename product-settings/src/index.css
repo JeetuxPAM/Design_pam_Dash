@@ -35,6 +35,6 @@
     color-scheme: light;
   }
   body {
-    @apply bg-[#f5f6f8] font-sans text-zinc-800;
+    @apply bg-white font-sans text-zinc-800;
   }
 }

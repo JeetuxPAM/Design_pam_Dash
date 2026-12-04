@@ -5,7 +5,7 @@ import { SectionHeading, SettingCard, SettingRow, Toggle } from '../components/u
 export default function NotificationsTab() {
   const { values: v, set, changed } = useSettings()
   return (
-    <div className="space-y-5">
+    <div className="overflow-hidden rounded-lg border border-zinc-200 bg-white">
       <SectionHeading title="Notifications" description="Control which emails are sent outside your organization." />
 
       <SettingCard title="External Broadcast Emails" icon={<Mail className="h-3.5 w-3.5" />}>
