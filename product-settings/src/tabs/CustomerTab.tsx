@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Check, Copy, Download, FileText, Film } from 'lucide-react'
 import { useSettings } from '../settings/store'
-import { Callout, NumberInput, SectionHeading, SettingCard, SettingRow } from '../components/ui'
+import { Callout, NumberInput, SettingCard, SettingRow } from '../components/ui'
 
 function ReadonlyField({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false)
@@ -39,10 +39,8 @@ export default function CustomerTab() {
 
   return (
     <div className="space-y-5">
-      <SectionHeading title="Customer" description="License details for your tenant and how long session recordings are kept." />
-
       <SettingCard
-        title="Customer Details"
+        title="Customer details"
         description="You will need the following information to update License."
         icon={<FileText className="h-3.5 w-3.5" />}
         action={
@@ -61,9 +59,9 @@ export default function CustomerTab() {
         </div>
       </SettingCard>
 
-      <SettingCard title="Session recording files retention policy" description="Manage storage used by recorded sessions." icon={<Film className="h-3.5 w-3.5" />}>
+      <SettingCard title="Recording retention" description="Manage storage used by recorded sessions." icon={<Film className="h-3.5 w-3.5" />}>
         <SettingRow
-          title="Do you want us to delete session recording files?"
+          title="Automatically delete old recordings"
           info="When enabled, recordings older than the retention period are permanently deleted from storage."
           changed={changed.includes('deleteRecordings') || changed.includes('recordingRetentionDays')}
           control={
@@ -85,7 +83,7 @@ export default function CustomerTab() {
         >
           {v.deleteRecordings === 'Yes' && (
             <div className="space-y-3">
-              <div className="flex items-center gap-3 rounded-md bg-zinc-50 px-3 py-2.5 text-[13px] text-zinc-600">
+              <div className="flex items-center gap-3 text-[13px] text-zinc-600">
                 Delete recordings older than
                 <NumberInput value={v.recordingRetentionDays} onChange={(x) => set('recordingRetentionDays', x)} min={1} suffix="days" className="w-28" />
               </div>

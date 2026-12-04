@@ -25,6 +25,7 @@
 
 @theme {
   --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Poppins', ui-sans-serif, system-ui, sans-serif;
   --color-brand: #5177ff;
 }
 
@@ -35,6 +36,6 @@
     color-scheme: light;
   }
   body {
-    @apply bg-[#f5f6f8] font-sans text-zinc-800;
+    @apply bg-white font-sans text-zinc-800;
   }
 }

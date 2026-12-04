@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { AppWindow, Database, Eye, Globe, KeyRound, Monitor, Network, Server, SquareTerminal, Timer } from 'lucide-react'
 import { useSettings, type Settings } from '../settings/store'
-import { Badge, Callout, LockedBadge, NumberInput, Select, SectionHeading, SettingCard, SettingRow, TextInput, Toggle } from '../components/ui'
+import { Badge, Callout, LockedBadge, NumberInput, Select, SettingCard, SettingRow, TextInput, Toggle } from '../components/ui'
 
 type Section = 'resources' | 'thick' | 'ssh'
 
@@ -14,8 +14,8 @@ const sections: { id: Section; label: string; hint: string; keys: (keyof Setting
   },
   {
     id: 'thick',
-    label: 'Thick Client',
-    hint: 'Proxies for remote apps',
+    label: 'Remote Apps',
+    hint: 'SSH, RDP, database & web proxies',
     keys: [
       'tcSshEnabled', 'tcSshIp', 'tcSshPort',
       'tcRdpEnabled', 'tcRdpIp', 'tcRdpPort',
@@ -26,8 +26,8 @@ const sections: { id: Section; label: string; hint: string; keys: (keyof Setting
   },
   {
     id: 'ssh',
-    label: 'SSH Proxy',
-    hint: 'SSH tunnel configuration',
+    label: 'SSH Tunnelling',
+    hint: 'Port forwarding to resources',
     keys: ['sshTunnelEnabled'],
   },
 ]
@@ -38,7 +38,7 @@ export default function ResourceSettingsTab() {
 
   return (
     <div className="grid grid-cols-[220px_minmax(0,1fr)] gap-8">
-      <nav className="sticky top-6 self-start">
+      <nav className="sticky top-0 self-start">
         <div className="mb-2 px-3 text-[11px] font-medium tracking-wider text-zinc-500 uppercase">Configure</div>
         <ul className="space-y-0.5">
           {sections.map((s) => {
@@ -48,8 +48,11 @@ export default function ResourceSettingsTab() {
               <li key={s.id}>
                 <button
                   onClick={() => setSection(s.id)}
-                  className={`flex w-full items-start gap-3 rounded-md px-3 py-2.5 text-left transition-colors ${
-                    active ? 'bg-brand/[0.06] ring-1 ring-brand/20' : 'hover:bg-zinc-100'
+                  aria-current={active ? 'page' : undefined}
+                  className={`relative flex w-full items-start gap-3 rounded-md px-3 py-2.5 text-left transition-colors ${
+                    active
+                      ? 'bg-brand/[0.07] before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r before:bg-brand'
+                      : 'hover:bg-zinc-50'
                   }`}
                 >
                   <span className="min-w-0 flex-1">
@@ -77,8 +80,6 @@ function ResourcesSection() {
   const c = (k: keyof Settings) => changed.includes(k)
   return (
     <div className="space-y-5">
-      <SectionHeading title="Resources" description="Control how privileged resources are accessed, revealed and cleaned up across your organization." />
-
       <SettingCard title="Access lifecycle" description="What happens as resource access approaches and passes its expiry." icon={<Timer className="h-3.5 w-3.5" />}>
         <SettingRow
           title="Resource access expiry action"
@@ -101,7 +102,7 @@ function ResourcesSection() {
           control={<Toggle checked={v.expiryNotify} onChange={(x) => set('expiryNotify', x)} label="Resource expiry notification" />}
         >
           {v.expiryNotify && (
-            <div className="flex items-center gap-3 rounded-md bg-zinc-50 px-3 py-2.5 text-[13px] text-zinc-600">
+            <div className="flex items-center gap-3 text-[13px] text-zinc-600">
               Send reminder
               <NumberInput value={v.expiryNotifyDays} onChange={(x) => set('expiryNotifyDays', x)} min={1} suffix="days" className="w-28" />
               before expiry
@@ -181,10 +182,11 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-/** Connection fields shown under a proxy toggle; dimmed and inert while the proxy is off. */
+/** Connection fields shown under a proxy toggle, only while the proxy is on. */
 function ProxyFields({ enabled, cols = 'grid-cols-[minmax(0,2fr)_minmax(0,1fr)]', children }: { enabled: boolean; cols?: string; children: ReactNode }) {
+  if (!enabled) return null
   return (
-    <div className={`grid gap-4 rounded-md border border-zinc-200 bg-zinc-50 p-4 transition-opacity ${cols} ${enabled ? '' : 'pointer-events-none opacity-40'}`}>
+    <div className={`grid max-w-2xl gap-4 ${cols}`}>
       {children}
     </div>
   )
@@ -197,13 +199,11 @@ function ThickClientSection() {
 
   return (
     <div className="space-y-5">
-      <SectionHeading title="Thick Client Configuration" description="Configure proxy settings for thick client connections." />
-
-      <SettingCard title="SSH Proxy" description="Route native SSH clients through the PAM proxy." icon={<SquareTerminal className="h-3.5 w-3.5" />}>
+      <SettingCard title="SSH proxy" description="Route native SSH clients through the PAM proxy." icon={<SquareTerminal className="h-3.5 w-3.5" />}>
         <SettingRow
-          title="Enable SSH Proxy"
+          title="Route SSH clients through the proxy"
           changed={c('tcSshEnabled', 'tcSshIp', 'tcSshPort')}
-          control={<Toggle checked={v.tcSshEnabled} onChange={(x) => set('tcSshEnabled', x)} label="Enable SSH Proxy" />}
+          control={<Toggle checked={v.tcSshEnabled} onChange={(x) => set('tcSshEnabled', x)} label="Route SSH clients through the proxy" />}
         >
           <ProxyFields enabled={v.tcSshEnabled}>
             <Field label="Proxy IP">
@@ -216,11 +216,11 @@ function ThickClientSection() {
         </SettingRow>
       </SettingCard>
 
-      <SettingCard title="RDP Proxy" description="Route remote desktop and RemoteApp sessions through the PAM proxy." icon={<Monitor className="h-3.5 w-3.5" />}>
+      <SettingCard title="RDP proxy" description="Route remote desktop and RemoteApp sessions through the PAM proxy." icon={<Monitor className="h-3.5 w-3.5" />}>
         <SettingRow
-          title="Enable RDP Proxy"
+          title="Route RDP sessions through the proxy"
           changed={c('tcRdpEnabled', 'tcRdpIp', 'tcRdpPort')}
-          control={<Toggle checked={v.tcRdpEnabled} onChange={(x) => set('tcRdpEnabled', x)} label="Enable RDP Proxy" />}
+          control={<Toggle checked={v.tcRdpEnabled} onChange={(x) => set('tcRdpEnabled', x)} label="Route RDP sessions through the proxy" />}
         >
           <ProxyFields enabled={v.tcRdpEnabled}>
             <Field label="Proxy IP">
@@ -233,35 +233,35 @@ function ThickClientSection() {
         </SettingRow>
       </SettingCard>
 
-      <SettingCard title="DB Proxy" description="Proxy database clients such as DBeaver, psql or SSMS." icon={<Database className="h-3.5 w-3.5" />}>
+      <SettingCard title="Database proxy" description="Proxy database clients such as DBeaver, psql or SSMS." icon={<Database className="h-3.5 w-3.5" />}>
         <SettingRow
-          title="Enable Shared Proxy"
+          title="Shared proxy"
           description="A shared listener that allocates a port per session from the range below."
           badge={<Badge tone="blue">Login shown</Badge>}
           changed={c('tcDbSharedEnabled', 'tcDbSharedIp', 'tcDbPortFrom', 'tcDbPortTo')}
-          control={<Toggle checked={v.tcDbSharedEnabled} onChange={(x) => set('tcDbSharedEnabled', x)} label="Enable Shared Proxy" />}
+          control={<Toggle checked={v.tcDbSharedEnabled} onChange={(x) => set('tcDbSharedEnabled', x)} label="Shared proxy" />}
         >
           <ProxyFields enabled={v.tcDbSharedEnabled} cols="grid-cols-3">
             <Field label="Proxy IP">
               <TextInput value={v.tcDbSharedIp} onChange={(x) => set('tcDbSharedIp', x)} className="w-full" mono />
             </Field>
-            <Field label="Port Range (From)">
+            <Field label="Port range from">
               <TextInput type="number" value={v.tcDbPortFrom} onChange={(x) => set('tcDbPortFrom', num(x))} className="w-full" />
             </Field>
-            <Field label="Port Range (To)">
+            <Field label="Port range to">
               <TextInput type="number" value={v.tcDbPortTo} onChange={(x) => set('tcDbPortTo', num(x))} className="w-full" />
             </Field>
           </ProxyFields>
           {v.tcDbSharedEnabled && v.tcDbPortTo <= v.tcDbPortFrom && (
-            <p className="mt-2 text-[12px] text-red-600">Port Range (To) must be greater than Port Range (From).</p>
+            <p className="mt-2 text-[12px] text-red-600">"Port range to" must be greater than "Port range from".</p>
           )}
         </SettingRow>
         <SettingRow
-          title="Enable Postgres mTLS Proxy"
+          title="Postgres mTLS proxy"
           description="Clients authenticate with short-lived certificates issued by PAM."
           badge={<Badge tone="blue">mTLS based authentication</Badge>}
           changed={c('tcPgEnabled', 'tcPgIp', 'tcPgPort', 'tcPgCertValidity')}
-          control={<Toggle checked={v.tcPgEnabled} onChange={(x) => set('tcPgEnabled', x)} label="Enable Postgres mTLS Proxy" />}
+          control={<Toggle checked={v.tcPgEnabled} onChange={(x) => set('tcPgEnabled', x)} label="Postgres mTLS proxy" />}
         >
           <ProxyFields enabled={v.tcPgEnabled} cols="grid-cols-3">
             <Field label="Proxy IP">
@@ -270,31 +270,31 @@ function ThickClientSection() {
             <Field label="Port">
               <TextInput type="number" value={v.tcPgPort} onChange={(x) => set('tcPgPort', num(x))} className="w-full" />
             </Field>
-            <Field label="Certificate Validity">
+            <Field label="Certificate validity">
               <TextInput type="number" value={v.tcPgCertValidity} onChange={(x) => set('tcPgCertValidity', num(x))} className="w-full" suffix="min" />
             </Field>
           </ProxyFields>
         </SettingRow>
       </SettingCard>
 
-      <SettingCard title="Web App Access" description="Browser-based access to web applications and Remote Desktop Services." icon={<Globe className="h-3.5 w-3.5" />}>
+      <SettingCard title="Web app access" description="Browser-based access to web applications and Remote Desktop Services." icon={<Globe className="h-3.5 w-3.5" />}>
         <SettingRow
-          title="Enable XecureAccess Web Agent"
-          description="Launch web applications through the XecureAccess agent."
+          title="Xecure Access web agent"
+          description="Launch web applications through the Xecure Access agent."
           changed={c('tcWebAgent')}
-          control={<Toggle checked={v.tcWebAgent} onChange={(x) => set('tcWebAgent', x)} label="Enable XecureAccess Web Agent" />}
+          control={<Toggle checked={v.tcWebAgent} onChange={(x) => set('tcWebAgent', x)} label="Xecure Access web agent" />}
         />
         <SettingRow
-          title="Enable RDS flow"
+          title="RDS flow"
           description="Launch published apps through Remote Desktop Services."
           changed={c('tcRdsFlow')}
-          control={<Toggle checked={v.tcRdsFlow} onChange={(x) => set('tcRdsFlow', x)} label="Enable RDS flow" />}
+          control={<Toggle checked={v.tcRdsFlow} onChange={(x) => set('tcRdsFlow', x)} label="RDS flow" />}
         />
         <SettingRow
-          title="Enable Web Traffic Proxy"
+          title="Web traffic proxy"
           description="Send web application traffic through the PAM proxy for inspection and recording."
           changed={c('tcWebProxyEnabled', 'tcWebProxyIp', 'tcWebProxyPort')}
-          control={<Toggle checked={v.tcWebProxyEnabled} onChange={(x) => set('tcWebProxyEnabled', x)} label="Enable Web Traffic Proxy" />}
+          control={<Toggle checked={v.tcWebProxyEnabled} onChange={(x) => set('tcWebProxyEnabled', x)} label="Web traffic proxy" />}
         >
           <ProxyFields enabled={v.tcWebProxyEnabled}>
             <Field label="Proxy IP">
@@ -314,15 +314,13 @@ function SshProxySection() {
   const { values: v, set, changed } = useSettings()
   return (
     <div className="space-y-5">
-      <SectionHeading title="SSH Proxy" description="Allow users to open SSH tunnels to resources through PAM." />
-
-      <SettingCard title="SSH Tunnel Settings" description="Tunnels forward a local port to a resource over an authenticated, audited SSH connection." icon={<Network className="h-3.5 w-3.5" />}>
+      <SettingCard title="SSH tunnels" description="Tunnels forward a local port to a resource over an authenticated, audited SSH connection." icon={<Network className="h-3.5 w-3.5" />}>
         <SettingRow
-          title="Enable SSH Tunnel Configuration"
+          title="Allow SSH tunnels"
           description="Show tunnel options when users connect to SSH resources."
           info="When enabled, users can create local port-forwarding tunnels to resources they have access to. Tunnel sessions are logged in the audit trail."
           changed={changed.includes('sshTunnelEnabled')}
-          control={<Toggle checked={v.sshTunnelEnabled} onChange={(x) => set('sshTunnelEnabled', x)} label="Enable SSH Tunnel Configuration" />}
+          control={<Toggle checked={v.sshTunnelEnabled} onChange={(x) => set('sshTunnelEnabled', x)} label="Allow SSH tunnels" />}
         >
           <Callout>
             {v.sshTunnelEnabled

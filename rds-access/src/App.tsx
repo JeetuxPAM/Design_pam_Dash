@@ -7,6 +7,7 @@ import {
   Clock,
   Copy,
   Download,
+  FileDown,
   Eye,
   EyeOff,
   Info,
@@ -19,9 +20,9 @@ import {
 } from "lucide-react";
 
 type Method = "web" | "application";
-type RdsOption = "terminal" | "gui" | "web" | "rdp";
+type RdsOption = "terminal" | "gui" | "web";
 
-// RDS options per account kind: web accounts open in the browser or via a downloaded .rdp file.
+// RDS options per account kind. Web accounts open in the browser; their .rdp download is a separate section.
 const RDS_OPTIONS: Record<"session" | "web", { id: RdsOption; label: string; description: string }[]> = {
   session: [
     { id: "terminal", label: "Terminal", description: "Open a command-line session directly in your browser." },
@@ -29,7 +30,6 @@ const RDS_OPTIONS: Record<"session" | "web", { id: RdsOption; label: string; des
   ],
   web: [
     { id: "web", label: "Browser", description:"Open the RDS session directly in your browser." },
-    { id: "rdp", label: "Download RDP File", description: "Save an .rdp file to connect with your native client." },
   ],
 };
 type AppOption = "dbeaver" | "pgadmin" | "xecure";
@@ -413,10 +413,10 @@ function RadioOption({
         </span>
       </span>
       <span className="flex min-w-0 flex-col">
-        <span className="font-['Inter:Medium'] text-[13px] leading-[19.5px] font-medium text-[#0f172b]">
+        <span className="text-[13px] leading-[19.5px] font-medium text-[#0f172b]">
           {label}
         </span>
-        <span className="font-['Inter:Regular'] text-[12px] leading-4 font-normal text-[#62748e]">
+        <span className="text-[12px] leading-4 font-normal text-[#62748e]">
           {description}
         </span>
       </span>
@@ -680,6 +680,35 @@ function ConnectDialog({ onClose }: { onClose: () => void }) {
             </section>
           )}
 
+          {/* Web accounts can also be opened from a native client with a downloaded .rdp file. */}
+          {account.rdsKind === "web" && method === "web" && (
+            <section>
+              <label className="block text-xs font-medium tracking-wide text-slate-500 uppercase">RDP file</label>
+              <div className="mt-2 flex items-center gap-3">
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-600">
+                  <FileDown className="size-4" />
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="text-[13px] leading-[19.5px] font-medium text-[#0f172b]">Download RDP File</span>
+                  <span className="text-[12px] leading-4 text-[#62748e]">
+                    Save an .rdp file to connect with your native client.
+                  </span>
+                </span>
+                <button
+                  onClick={() => {
+                    downloadRdp(account);
+                    setStatus("Downloaded RDP file");
+                  }}
+                  aria-label="Download RDP file"
+                  title="Download RDP file"
+                  className="grid size-8 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-xs transition hover:bg-slate-50 hover:text-slate-900"
+                >
+                  <Download className="size-4" />
+                </button>
+              </div>
+            </section>
+          )}
+
           <p className="flex items-center gap-2 text-[11px] text-slate-500">
             <Lock className="size-3" />
             This session is recorded and audited per your organization's access policy.
@@ -712,11 +741,6 @@ function ConnectDialog({ onClose }: { onClose: () => void }) {
           {account.hasMethods && (
             <button
               onClick={() => {
-                if (method === "web" && rdsOption === "rdp") {
-                  downloadRdp(account);
-                  setStatus("Downloaded RDP file");
-                  return;
-                }
                 const label = rdsOptions.find((o) => o.id === rdsOption)?.label;
                 setStatus(
                   method === "web"
@@ -730,17 +754,8 @@ function ConnectDialog({ onClose }: { onClose: () => void }) {
               }}
               className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-[13px] font-semibold text-white shadow-lg shadow-indigo-500/20 transition hover:bg-indigo-700"
             >
-              {method === "web" && rdsOption === "rdp" ? (
-                <>
-                  Download
-                  <Download className="size-4" />
-                </>
-              ) : (
-                <>
-                  {method === "application" && appOption === "xecure" ? "Launch" : "Connect"}
-                  <ArrowRight className="size-4" />
-                </>
-              )}
+              Connect
+              <ArrowRight className="size-4" />
             </button>
           )}
         </div>

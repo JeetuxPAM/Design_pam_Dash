@@ -48,27 +48,12 @@ function ProductSettings() {
               <p className="text-[13px] text-zinc-500">Tenant-wide configuration for access, users and alerts.</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            {!dirty && savedAt && (
-              <span className="mr-2 flex items-center gap-1.5 text-[12px] text-emerald-600">
-                <Check className="h-3.5 w-3.5" /> Saved at {savedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-              </span>
-            )}
-            <button
-              onClick={discard}
-              disabled={!dirty}
-              className="h-9 rounded-md border border-zinc-200 bg-white px-4 text-[13px] font-medium text-zinc-700 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Discard
-            </button>
-            <button
-              onClick={save}
-              disabled={!dirty}
-              className="h-9 rounded-md bg-brand px-4 text-[13px] font-medium text-white shadow-sm hover:bg-[#3f63e8] disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500 disabled:shadow-none"
-            >
-              Save changes{dirty ? ` (${changed.length})` : ''}
-            </button>
-          </div>
+          {/* Save and Discard live in the bar that appears at the bottom once something changes. */}
+          {!dirty && savedAt && (
+            <span className="flex items-center gap-1.5 pb-1 text-[12px] text-emerald-600">
+              <Check className="h-3.5 w-3.5" /> Saved at {savedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            </span>
+          )}
         </div>
         <div role="tablist" className="mt-6 -mb-px flex gap-6">
           {tabs.map((t) => {
