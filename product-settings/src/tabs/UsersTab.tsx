@@ -35,7 +35,7 @@ export default function UsersTab() {
           control={<Toggle checked={v.autoUserLocking} onChange={(x) => set('autoUserLocking', x)} label="Lock accounts automatically" />}
         />
         {v.autoUserLocking && (
-        <div className="divide-y divide-zinc-100">
+        <div>
           <SettingRow
             title="Maximum failed sign-in attempts"
             info="Number of failed attempts allowed within the lockout timeframe before the account is locked."
