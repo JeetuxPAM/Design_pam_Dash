@@ -684,7 +684,7 @@ function ConnectDialog({ onClose }: { onClose: () => void }) {
           {account.rdsKind === "web" && method === "web" && (
             <section>
               <label className="block text-xs font-medium tracking-wide text-slate-500 uppercase">RDP file</label>
-              <div className="mt-2 flex items-center gap-3 rounded-lg border-[0.8px] border-solid border-[#e2e8f0] px-3 py-2.5">
+              <div className="mt-2 flex items-center gap-3">
                 <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-600">
                   <FileDown className="size-4" />
                 </span>
