@@ -37,8 +37,8 @@ export default function ResourceSettingsTab() {
   const { changed } = useSettings()
 
   return (
-    <div className="grid grid-cols-[220px_minmax(0,1fr)] overflow-hidden rounded-lg border border-zinc-200 bg-white">
-      <nav className="border-r border-zinc-200 p-3 pt-5">
+    <div className="grid grid-cols-[220px_minmax(0,1fr)] gap-8">
+      <nav className="sticky top-0 self-start">
         <div className="mb-2 px-3 text-[11px] font-medium tracking-wider text-zinc-500 uppercase">Configure</div>
         <ul className="space-y-0.5">
           {sections.map((s) => {
@@ -79,7 +79,7 @@ function ResourcesSection() {
   const { values: v, set, changed } = useSettings()
   const c = (k: keyof Settings) => changed.includes(k)
   return (
-    <div>
+    <div className="space-y-5">
       <SettingCard title="Access lifecycle" description="What happens as resource access approaches and passes its expiry." icon={<Timer className="h-3.5 w-3.5" />}>
         <SettingRow
           title="Resource access expiry action"
@@ -198,7 +198,7 @@ function ThickClientSection() {
   const num = (x: string) => Math.max(0, Number(x) || 0)
 
   return (
-    <div>
+    <div className="space-y-5">
       <SettingCard title="SSH proxy" description="Route native SSH clients through the PAM proxy." icon={<SquareTerminal className="h-3.5 w-3.5" />}>
         <SettingRow
           title="Route SSH clients through the proxy"
@@ -313,7 +313,7 @@ function ThickClientSection() {
 function SshProxySection() {
   const { values: v, set, changed } = useSettings()
   return (
-    <div>
+    <div className="space-y-5">
       <SettingCard title="SSH tunnels" description="Tunnels forward a local port to a resource over an authenticated, audited SSH connection." icon={<Network className="h-3.5 w-3.5" />}>
         <SettingRow
           title="Allow SSH tunnels"

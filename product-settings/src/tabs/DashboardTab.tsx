@@ -5,7 +5,7 @@ import { SettingCard, SettingRow, Toggle } from '../components/ui'
 export default function DashboardTab() {
   const { values: v, set, changed } = useSettings()
   return (
-    <div className="overflow-hidden rounded-lg border border-zinc-200 bg-white">
+    <div className="space-y-5">
       <SettingCard title="Session monitoring" description="Record and watch privileged user sessions." icon={<Video className="h-3.5 w-3.5" />}>
         <SettingRow
           title="User session recording"

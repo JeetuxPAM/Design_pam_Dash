@@ -170,10 +170,9 @@ export function SettingCard({
   children: ReactNode
 }) {
   return (
-    // Sections are split by a full-width rule and extra space; settings inside one are not,
-    // so each section reads as its own group.
-    <section className="border-t border-zinc-200 bg-white pb-3 first:border-t-0">
-      <header className="flex items-start justify-between gap-4 px-5 pt-6 pb-2">
+    // Each section is its own bordered card; cards are spaced apart on the white page.
+    <section className="overflow-hidden rounded-lg border border-zinc-200 bg-white">
+      <header className="flex items-start justify-between gap-4 border-b border-zinc-200 px-5 py-4">
         <div className="flex items-start gap-3">
           {icon && (
             <span className="mt-0.5 flex h-7 w-7 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-600">
@@ -187,7 +186,7 @@ export function SettingCard({
         </div>
         {action}
       </header>
-      <div>{children}</div>
+      <div className="divide-y divide-zinc-100">{children}</div>
     </section>
   )
 }
@@ -211,8 +210,8 @@ export function SettingRow({
   badge?: ReactNode
 }) {
   return (
-    <div className="relative px-5 py-3">
-      {changed && <span className="absolute top-3 bottom-3 left-0 w-0.5 rounded-r bg-amber-400" aria-label="Unsaved change" />}
+    <div className="relative px-5 py-4">
+      {changed && <span className="absolute top-4 bottom-4 left-0 w-0.5 rounded-r bg-amber-400" aria-label="Unsaved change" />}
       <div className="flex items-start justify-between gap-8">
         <div className="min-w-0 max-w-xl">
           <div className="flex items-center gap-2">

@@ -6,7 +6,7 @@ export default function UsersTab() {
   const { values: v, set, changed } = useSettings()
   const c = (...k: (keyof Settings)[]) => k.some((x) => changed.includes(x))
   return (
-    <div className="overflow-hidden rounded-lg border border-zinc-200 bg-white">
+    <div className="space-y-5">
       <SettingCard title="Sessions" icon={<Timer className="h-3.5 w-3.5" />}>
         <SettingRow
           title="Session timeout"
@@ -35,7 +35,7 @@ export default function UsersTab() {
           control={<Toggle checked={v.autoUserLocking} onChange={(x) => set('autoUserLocking', x)} label="Lock accounts automatically" />}
         />
         {v.autoUserLocking && (
-        <div>
+        <div className="divide-y divide-zinc-100">
           <SettingRow
             title="Maximum failed sign-in attempts"
             info="Number of failed attempts allowed within the lockout timeframe before the account is locked."
