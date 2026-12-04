@@ -102,7 +102,7 @@ function ResourcesSection() {
           control={<Toggle checked={v.expiryNotify} onChange={(x) => set('expiryNotify', x)} label="Resource expiry notification" />}
         >
           {v.expiryNotify && (
-            <div className="flex items-center gap-3 rounded-md border border-zinc-200 bg-white px-3 py-2.5 text-[13px] text-zinc-600">
+            <div className="flex items-center gap-3 text-[13px] text-zinc-600">
               Send reminder
               <NumberInput value={v.expiryNotifyDays} onChange={(x) => set('expiryNotifyDays', x)} min={1} suffix="days" className="w-28" />
               before expiry
@@ -186,7 +186,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 function ProxyFields({ enabled, cols = 'grid-cols-[minmax(0,2fr)_minmax(0,1fr)]', children }: { enabled: boolean; cols?: string; children: ReactNode }) {
   if (!enabled) return null
   return (
-    <div className={`grid max-w-2xl gap-4 rounded-md border border-zinc-200 bg-white p-4 ${cols}`}>
+    <div className={`grid max-w-2xl gap-4 ${cols}`}>
       {children}
     </div>
   )
