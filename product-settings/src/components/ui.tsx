@@ -170,7 +170,7 @@ export function SettingCard({
   children: ReactNode
 }) {
   return (
-    <section className="border-t border-zinc-200 bg-white">
+    <section className="border-t border-zinc-200 bg-white first:border-t-0">
       <header className="flex items-start justify-between gap-4 border-b border-zinc-100 px-5 pt-5 pb-4">
         <div className="flex items-start gap-3">
           {icon && (
@@ -309,15 +309,6 @@ export function Segmented({ value, options, onChange }: { value: string; options
           {o}
         </button>
       ))}
-    </div>
-  )
-}
-
-export function SectionHeading({ title, description }: { title: string; description: string }) {
-  return (
-    <div className="px-5 py-5">
-      <h2 className="text-[17px] font-semibold tracking-tight text-zinc-900">{title}</h2>
-      <p className="mt-1 text-[13px] text-zinc-500">{description}</p>
     </div>
   )
 }
