@@ -25,6 +25,7 @@
 
 @theme {
   --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Poppins', ui-sans-serif, system-ui, sans-serif;
   --color-brand: #5177ff;
 }
 

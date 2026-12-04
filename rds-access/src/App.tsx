@@ -413,10 +413,10 @@ function RadioOption({
         </span>
       </span>
       <span className="flex min-w-0 flex-col">
-        <span className="font-['Inter:Medium'] text-[13px] leading-[19.5px] font-medium text-[#0f172b]">
+        <span className="text-[13px] leading-[19.5px] font-medium text-[#0f172b]">
           {label}
         </span>
-        <span className="font-['Inter:Regular'] text-[12px] leading-4 font-normal text-[#62748e]">
+        <span className="text-[12px] leading-4 font-normal text-[#62748e]">
           {description}
         </span>
       </span>
@@ -681,7 +681,7 @@ function ConnectDialog({ onClose }: { onClose: () => void }) {
           )}
 
           {/* Web accounts can also be opened from a native client with a downloaded .rdp file. */}
-          {account.rdsKind === "web" && (
+          {account.rdsKind === "web" && method === "web" && (
             <section>
               <label className="block text-xs font-medium tracking-wide text-slate-500 uppercase">RDP file</label>
               <div className="mt-2 flex items-center gap-3 rounded-lg border-[0.8px] border-solid border-[#e2e8f0] px-3 py-2.5">
@@ -699,10 +699,11 @@ function ConnectDialog({ onClose }: { onClose: () => void }) {
                     downloadRdp(account);
                     setStatus("Downloaded RDP file");
                   }}
-                  className="flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[13px] font-medium text-slate-700 shadow-xs transition hover:bg-slate-50"
+                  aria-label="Download RDP file"
+                  title="Download RDP file"
+                  className="grid size-8 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-xs transition hover:bg-slate-50 hover:text-slate-900"
                 >
                   <Download className="size-4" />
-                  Download
                 </button>
               </div>
             </section>
