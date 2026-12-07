@@ -5,7 +5,7 @@ import { SettingCard, SettingRow, Toggle } from '../components/ui'
 export default function NotificationsTab() {
   const { values: v, set, changed } = useSettings()
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <SettingCard title="Email" icon={<Mail className="h-3.5 w-3.5" />}>
         <SettingRow
           title="External broadcast emails"

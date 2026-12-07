@@ -38,7 +38,7 @@ export default function CustomerTab() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <SettingCard
         title="Customer details"
         description="You will need the following information to update License."

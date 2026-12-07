@@ -79,7 +79,7 @@ function ResourcesSection() {
   const { values: v, set, changed } = useSettings()
   const c = (k: keyof Settings) => changed.includes(k)
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <SettingCard title="Access lifecycle" description="What happens as resource access approaches and passes its expiry." icon={<Timer className="h-3.5 w-3.5" />}>
         <SettingRow
           title="Resource access expiry action"
@@ -176,7 +176,7 @@ function ResourcesSection() {
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="block min-w-0">
-      <span className="mb-1.5 block text-[12px] font-medium text-zinc-600">{label}</span>
+      <span className="mb-1.5 block text-[12px] font-medium text-zinc-500">{label}</span>
       {children}
     </label>
   )
@@ -198,7 +198,7 @@ function ThickClientSection() {
   const num = (x: string) => Math.max(0, Number(x) || 0)
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <SettingCard title="SSH proxy" description="Route native SSH clients through the PAM proxy." icon={<SquareTerminal className="h-3.5 w-3.5" />}>
         <SettingRow
           title="Route SSH clients through the proxy"
@@ -313,7 +313,7 @@ function ThickClientSection() {
 function SshProxySection() {
   const { values: v, set, changed } = useSettings()
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <SettingCard title="SSH tunnels" description="Tunnels forward a local port to a resource over an authenticated, audited SSH connection." icon={<Network className="h-3.5 w-3.5" />}>
         <SettingRow
           title="Allow SSH tunnels"
