@@ -6,7 +6,7 @@ export default function UsersTab() {
   const { values: v, set, changed } = useSettings()
   const c = (...k: (keyof Settings)[]) => k.some((x) => changed.includes(x))
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <SettingCard title="Sessions" icon={<Timer className="h-3.5 w-3.5" />}>
         <SettingRow
           title="Session timeout"

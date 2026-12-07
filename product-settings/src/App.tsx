@@ -44,8 +44,8 @@ function ProductSettings() {
               <Settings2 className="h-5 w-5 text-brand" />
             </span>
             <div>
-              <h1 className="text-[21px] font-semibold tracking-tight text-zinc-900">Product Settings</h1>
-              <p className="text-[13px] text-zinc-500">Tenant-wide configuration for access, users and alerts.</p>
+              <h1 className="text-[24px] leading-8 font-semibold tracking-tight text-zinc-900">Product Settings</h1>
+              <p className="text-[13.5px] text-zinc-500">Tenant-wide configuration for access, users and alerts.</p>
             </div>
           </div>
           {/* Save and Discard live in the bar that appears at the bottom once something changes. */}

@@ -170,18 +170,20 @@ export function SettingCard({
   children: ReactNode
 }) {
   return (
-    // Each section is its own bordered card; cards are spaced apart on the white page.
+    // Type scale: page title 24 > section title 16 semibold > setting title 14 medium >
+    // description 13 grey > field label 12 grey. Section headers also get a tinted icon
+    // so each card's start is easy to spot.
     <section className="overflow-hidden rounded-lg border border-zinc-200 bg-white">
-      <header className="flex items-start justify-between gap-4 border-b border-zinc-200 px-5 py-4">
-        <div className="flex items-start gap-3">
+      <header className="flex items-start justify-between gap-4 border-b border-zinc-200 px-5 py-5">
+        <div className="flex items-center gap-3.5">
           {icon && (
-            <span className="mt-0.5 flex h-7 w-7 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-600">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand/[0.08] text-brand [&_svg]:h-[18px] [&_svg]:w-[18px]">
               {icon}
             </span>
           )}
           <div>
-            <h3 className="text-[14px] font-semibold text-zinc-900">{title}</h3>
-            {description && <p className="mt-0.5 text-[13px] text-zinc-500">{description}</p>}
+            <h3 className="text-[16px] leading-6 font-semibold tracking-tight text-zinc-900">{title}</h3>
+            {description && <p className="mt-0.5 text-[13px] leading-5 text-zinc-500">{description}</p>}
           </div>
         </div>
         {action}
@@ -215,7 +217,7 @@ export function SettingRow({
       <div className="flex items-start justify-between gap-8">
         <div className="min-w-0 max-w-xl">
           <div className="flex items-center gap-2">
-            <span className="text-[13.5px] font-medium text-zinc-900">{title}</span>
+            <span className="text-[14px] leading-5 font-medium text-zinc-800">{title}</span>
             {info && <InfoTip text={info} />}
             {badge}
           </div>
