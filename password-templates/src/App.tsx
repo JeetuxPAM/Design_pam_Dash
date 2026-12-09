@@ -314,12 +314,14 @@ function AddTemplate({ onBack, onOpen }: { onBack: () => void; onOpen: (presetId
   const [query, setQuery] = useState('')
   const [tag, setTag] = useState<'all' | Tag>('all')
 
-  const shown = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return presets.filter(
-      (p) => (tag === 'all' || p.tags.includes(tag)) && (!q || `${p.name} ${p.description}`.toLowerCase().includes(q)),
-    )
-  }, [query, tag])
+  // One search and tag filter for the whole page.
+  const q = query.trim().toLowerCase()
+  const matches = (text: string) => !q || text.toLowerCase().includes(q)
+  const shown = useMemo(() => presets.filter((p) => (tag === 'all' || p.tags.includes(tag)) && matches(`${p.name} ${p.description} ${p.tags.join(' ')}`)), [q, tag])
+  // The custom template has no tags, so a tag filter hides it.
+  const customName = 'Custom template'
+  const customDescription = 'Set your own target, auth method, change call and password policy.'
+  const showCustom = tag === 'all' && matches(`${customName} ${customDescription} build your own`)
 
   return (
     <div className="flex min-h-full flex-col">
@@ -333,45 +335,50 @@ function AddTemplate({ onBack, onOpen }: { onBack: () => void; onOpen: (presetId
         subtitle="Build your own template or start from a pre-configured one."
       />
 
-      <div className="flex-1 space-y-10 px-8 py-8">
-        <Section title="Build your own" description="Define the steps yourself for any other system.">
-          <TemplateCard
-            dashed
-            icon={<Plus className="h-6 w-6" />}
-            name="Custom template"
-            description="Set your own target, auth method, change call and password policy."
-            onOpen={() => onOpen(null)}
-          />
-        </Section>
-
-        <Section title="Pre-configured" description="Ready-made rotation steps for common systems.">
-          <div className="col-span-full flex flex-wrap items-center gap-3">
-            <SearchBox value={query} onChange={setQuery} />
-            <div className="relative">
-              <select
-                value={tag}
-                onChange={(e) => setTag(e.target.value as 'all' | Tag)}
-                aria-label="Filter by tag"
-                className="h-9 appearance-none rounded-md border border-zinc-200 bg-white pr-9 pl-3 text-[13px] text-zinc-700 focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
-              >
-                <option value="all">All tags</option>
-                <option value="Cloud">Cloud</option>
-                <option value="Network">Network</option>
-              </select>
-              <ChevronDown className="pointer-events-none absolute top-1/2 right-3 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
-            </div>
+      <div className="flex-1 space-y-8 px-8 py-8">
+        <div className="flex flex-wrap items-center gap-3">
+          <SearchBox value={query} onChange={setQuery} />
+          <div className="relative">
+            <select
+              value={tag}
+              onChange={(e) => setTag(e.target.value as 'all' | Tag)}
+              aria-label="Filter by tag"
+              className="h-9 appearance-none rounded-md border border-zinc-200 bg-white pr-9 pl-3 text-[13px] text-zinc-700 focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
+            >
+              <option value="all">All tags</option>
+              <option value="Cloud">Cloud</option>
+              <option value="Network">Network</option>
+            </select>
+            <ChevronDown className="pointer-events-none absolute top-1/2 right-3 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
           </div>
-          {shown.map((p) => (
-            <TemplateCard key={p.id} icon={<Logo brand={p.brand} />} name={p.name} description={p.description} tags={p.tags} onOpen={() => onOpen(p.id)} />
-          ))}
-          {shown.length === 0 && (
-            <div className="col-span-full flex flex-col items-center rounded-lg border border-zinc-200 px-6 py-10 text-center">
-              <SearchX className="h-6 w-6 text-zinc-400" />
-              <p className="mt-3 text-[14px] font-medium text-zinc-800">No pre-configured templates match</p>
-              <p className="mt-1 text-[13px] text-zinc-500">Try another name or tag, or build your own above.</p>
-            </div>
+          {(q || tag !== 'all') && (
+            <button type="button" onClick={() => (setQuery(''), setTag('all'))} className="text-[13px] font-medium text-zinc-500 hover:text-brand">
+              Clear filters
+            </button>
           )}
-        </Section>
+        </div>
+
+        {showCustom && (
+          <Section title="Build your own" description="Define the steps yourself for any other system.">
+            <TemplateCard dashed icon={<Plus className="h-6 w-6" />} name={customName} description={customDescription} onOpen={() => onOpen(null)} />
+          </Section>
+        )}
+
+        {shown.length > 0 && (
+          <Section title="Pre-configured" description="Ready-made rotation steps for common systems.">
+            {shown.map((p) => (
+              <TemplateCard key={p.id} icon={<Logo brand={p.brand} />} name={p.name} description={p.description} tags={p.tags} onOpen={() => onOpen(p.id)} />
+            ))}
+          </Section>
+        )}
+
+        {!showCustom && shown.length === 0 && (
+          <div className="flex flex-col items-center rounded-lg border border-zinc-200 px-6 py-12 text-center">
+            <SearchX className="h-6 w-6 text-zinc-400" />
+            <p className="mt-3 text-[14px] font-medium text-zinc-800">No templates match</p>
+            <p className="mt-1 text-[13px] text-zinc-500">Try another name or tag, or clear the filters to build your own.</p>
+          </div>
+        )}
       </div>
     </div>
   )
