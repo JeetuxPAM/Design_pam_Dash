@@ -643,7 +643,7 @@ export default function TemplateFormPage({
                     </>
                   )}
                 </Group>
-                <Group title="Password policy">
+                <Group title="Password policy" description="Rules for the new passwords this template sets.">
                   <Field
                     label="Password policy"
                     required
