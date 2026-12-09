@@ -6,6 +6,7 @@ PAM console screens exported from Figma Make, published together as one site wit
 | --- | --- | --- |
 | [`product-settings/`](product-settings/) | Product Settings: Customer, Resource Settings, Users, Dashboard and Notifications tabs | `/product-settings/` |
 | [`rds-access/`](rds-access/) | RDS "Connect to resource" dialog: web sign-in, RDP and application connect methods | `/rds-access/` |
+| [`password-templates/`](password-templates/) | System Users › Password Templates: pick a password rotation template (cloud, network, custom) | `/password-templates/` |
 
 The site's home page ([`shell/index.html`](shell/index.html)) shows a tab bar and loads the selected screen below it. `/#rds-access` opens straight on the RDS tab.
 
