@@ -403,7 +403,7 @@ export default function TemplateFormPage({
       />
 
       <div className="flex-1 px-8 py-8">
-        <div className="max-w-3xl space-y-6">
+        <div className="space-y-6">
           <Stepper current={step} done={done} onGo={(i) => (setErrors({}), setStep(i))} />
 
           {preset && step === 0 && (
@@ -659,7 +659,7 @@ export default function TemplateFormPage({
       </div>
 
       <div className="sticky bottom-0 border-t border-zinc-200 bg-white/95 px-8 py-3 shadow-[0_-4px_12px_rgba(16,24,40,0.05)] backdrop-blur">
-        <div className="flex max-w-3xl items-center justify-between">
+        <div className="flex items-center justify-between">
           <button onClick={onBack} className="h-9 rounded-md px-3 text-[13px] text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900">
             Cancel
           </button>
