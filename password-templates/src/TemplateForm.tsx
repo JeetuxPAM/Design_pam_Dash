@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Check, ChevronDown, Info, Plus } from 'lucide-re
 import PageHeader from './components/PageHeader'
 import CredentialModal from './components/CredentialModal'
 import PolicyModal from './components/PolicyModal'
+import MultiSelect from './components/MultiSelect'
 
 // ---------- Form model ----------
 
@@ -15,7 +16,7 @@ export type TemplateForm = {
   baseUrl: string
   verifyTls: boolean
   auth: Auth
-  systemUser: string // the saved System User PAM signs in as
+  systemUsers: string[] // the saved System Users this template rotates
   // Non-secret auth config (secrets live on the System User).
   region: string
   service: string
@@ -78,7 +79,7 @@ export const blankForm: TemplateForm = {
   baseUrl: '',
   verifyTls: true,
   auth: 'basic',
-  systemUser: '',
+  systemUsers: [],
   region: '',
   service: '',
   tokenUrl: '',
@@ -106,7 +107,7 @@ export const presetForms: Record<string, { note: string; form: Partial<TemplateF
       name: 'AWS IAM (console password)',
       baseUrl: 'https://iam.amazonaws.com',
       auth: 'aws-sigv4',
-      systemUser: 'aws-iam-rotator',
+      systemUsers: ['aws-iam-rotator'],
       region: 'us-east-1',
       service: 'iam',
       method: 'POST',
@@ -121,7 +122,7 @@ export const presetForms: Record<string, { note: string; form: Partial<TemplateF
       name: 'Microsoft Entra ID',
       baseUrl: 'https://graph.microsoft.com/v1.0',
       auth: 'oauth2',
-      systemUser: 'entra-graph-app',
+      systemUsers: ['entra-graph-app'],
       tokenUrl: 'https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token',
       scope: 'https://graph.microsoft.com/.default',
       method: 'PATCH',
@@ -138,7 +139,7 @@ export const presetForms: Record<string, { note: string; form: Partial<TemplateF
       conn: 'ssh',
       baseUrl: 'ssh://',
       auth: 'ssh-password',
-      systemUser: 'fortigate-admin',
+      systemUsers: ['fortigate-admin'],
       commands: 'config system admin\n  edit {username}\n    set password {new_password}\n  next\nend',
       errorPattern: 'Command fail',
     },
@@ -264,7 +265,7 @@ function validate(step: number, f: TemplateForm): Errors {
   }
   if (step === 1) {
     configFields[f.auth].forEach((k) => need(k))
-    need('systemUser', 'Choose a system user, or add a new one')
+    if (f.systemUsers.length === 0) e.systemUsers = 'Choose at least one system user, or add a new one'
     if (f.conn === 'https') {
       need('path')
       if (!f.body.includes('{new_password}')) e.body = 'The body must contain {new_password}.'
@@ -424,24 +425,20 @@ export default function TemplateFormPage({
                   </Field>
                   <div className="col-span-2">
                     <span className="mb-1.5 block text-[13px] font-medium text-zinc-800">
-                      System user<span className="ml-0.5 text-red-500">*</span>
+                      System users<span className="ml-0.5 text-red-500">*</span>
                     </span>
-                    <div className="flex gap-2">
+                    <div className="flex items-start gap-2">
                       <div className="min-w-0 flex-1">
-                        <Select
-                          value={f.systemUser}
-                          onChange={set('systemUser')}
-                          invalid={!!errors.systemUser}
-                          label="System user"
-                          options={[{ value: '', label: 'Select…' }, ...users.map((u) => ({ value: u, label: u }))]}
-                        />
+                        <MultiSelect label="System users" value={f.systemUsers} onChange={set('systemUsers')} options={users} invalid={!!errors.systemUsers} />
                       </div>
                       <AddButton onClick={() => setDialog('user')}>Add new user</AddButton>
                     </div>
-                    {errors.systemUser ? (
-                      <span className="mt-1.5 block text-[12px] text-red-600">{errors.systemUser}</span>
+                    {errors.systemUsers ? (
+                      <span className="mt-1.5 block text-[12px] text-red-600">{errors.systemUsers}</span>
                     ) : (
-                      <span className="mt-1.5 block text-[12px] leading-5 text-zinc-500">Its stored {secretHint[f.auth]} are used to sign in.</span>
+                      <span className="mt-1.5 block text-[12px] leading-5 text-zinc-500">
+                        Pick one or more. Each user's stored {secretHint[f.auth]} are used to sign in.
+                      </span>
                     )}
                   </div>
 
@@ -608,7 +605,7 @@ export default function TemplateFormPage({
           onClose={closeDialog}
           onAdd={(name) => {
             setUsers((u) => [...u, name])
-            set('systemUser')(name)
+            set('systemUsers')([...f.systemUsers, name])
             closeDialog()
           }}
         />
