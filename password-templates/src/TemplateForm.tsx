@@ -13,7 +13,10 @@ export type TemplateForm = {
   baseUrl: string
   verifyTls: boolean
   auth: Auth
-  // Auth fields; which ones show depends on `auth`.
+  // Sign in with a saved System User, or type the credentials here.
+  credMode: 'system' | 'manual'
+  systemUser: string
+  // Auth fields; which ones show depends on `auth` and `credMode`.
   accessKeyId: string
   region: string
   service: string
@@ -56,6 +59,34 @@ const authFor: Record<Conn, Auth[]> = {
   https: ['aws-sigv4', 'oauth2', 'basic', 'bearer'],
   ssh: ['ssh-password', 'ssh-key'],
 }
+export const systemUsers = ['svc-pam-rotator', 'aws-iam-rotator', 'entra-graph-app', 'fortigate-admin', 'linux-root']
+
+// Secrets come from the System User when one is picked; config fields always show.
+const secretFields: Record<Auth, (keyof TemplateForm)[]> = {
+  'aws-sigv4': ['accessKeyId', 'secretAccessKey'],
+  oauth2: ['clientId', 'clientSecret'],
+  basic: ['username', 'password'],
+  bearer: ['token'],
+  'ssh-password': ['username', 'password'],
+  'ssh-key': ['username', 'privateKey'],
+}
+const secretHint: Record<Auth, string> = {
+  'aws-sigv4': 'access key ID and secret access key',
+  oauth2: 'client ID and client secret',
+  basic: 'username and password',
+  bearer: 'token',
+  'ssh-password': 'username and password',
+  'ssh-key': 'username and private key',
+}
+const configFields: Record<Auth, (keyof TemplateForm)[]> = {
+  'aws-sigv4': ['region', 'service'],
+  oauth2: ['tokenUrl'],
+  basic: [],
+  bearer: [],
+  'ssh-password': [],
+  'ssh-key': [],
+}
+
 const policies = ['Default – system user', 'Strict – privileged accounts', 'Network devices']
 
 export const blankForm: TemplateForm = {
@@ -64,6 +95,8 @@ export const blankForm: TemplateForm = {
   baseUrl: '',
   verifyTls: true,
   auth: 'basic',
+  credMode: 'system',
+  systemUser: '',
   accessKeyId: '',
   region: '',
   service: '',
@@ -99,6 +132,7 @@ export const presetForms: Record<string, { note: string; form: Partial<TemplateF
       name: 'AWS IAM (console password)',
       baseUrl: 'https://iam.amazonaws.com',
       auth: 'aws-sigv4',
+      systemUser: 'aws-iam-rotator',
       region: 'us-east-1',
       service: 'iam',
       method: 'POST',
@@ -113,6 +147,7 @@ export const presetForms: Record<string, { note: string; form: Partial<TemplateF
       name: 'Microsoft Entra ID',
       baseUrl: 'https://graph.microsoft.com/v1.0',
       auth: 'oauth2',
+      systemUser: 'entra-graph-app',
       tokenUrl: 'https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token',
       scope: 'https://graph.microsoft.com/.default',
       method: 'PATCH',
@@ -129,6 +164,7 @@ export const presetForms: Record<string, { note: string; form: Partial<TemplateF
       conn: 'ssh',
       baseUrl: 'ssh://',
       auth: 'ssh-password',
+      systemUser: 'fortigate-admin',
       commands: 'config system admin\n  edit {username}\n    set password {new_password}\n  next\nend',
       errorPattern: 'Command fail',
     },
@@ -159,10 +195,10 @@ function Input({ value, onChange, placeholder, type = 'text', invalid }: { value
   return <input type={type} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className={`${control} h-9 ${invalid ? bad : ok}`} />
 }
 
-function Select({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) {
+function Select({ value, onChange, options, invalid }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; invalid?: boolean }) {
   return (
     <div className="relative">
-      <select value={value} onChange={(e) => onChange(e.target.value)} className={`${control} ${ok} h-9 appearance-none pr-9`}>
+      <select value={value} onChange={(e) => onChange(e.target.value)} className={`${control} ${invalid ? bad : ok} h-9 appearance-none pr-9 ${value ? '' : 'text-zinc-400'}`}>
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
@@ -197,6 +233,47 @@ function Group({ title, description, children }: { title: string; description?: 
   )
 }
 
+// Optional fields stay out of the way until asked for. Opens by itself when one of them has an error.
+function Advanced({ hasError, children }: { hasError?: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const shown = open || hasError
+  return (
+    <div className="col-span-2">
+      <button
+        type="button"
+        aria-expanded={!!shown}
+        onClick={() => setOpen(!shown)}
+        className="inline-flex items-center gap-1 text-[13px] font-medium text-brand hover:text-[#3f63e8]"
+      >
+        Advanced settings
+        <ChevronDown className={`h-4 w-4 transition-transform ${shown ? 'rotate-180' : ''}`} />
+      </button>
+      {shown && <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-5">{children}</div>}
+    </div>
+  )
+}
+
+function Choice<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[] }) {
+  return (
+    <div role="radiogroup" className="inline-flex rounded-md border border-zinc-200 bg-zinc-50 p-0.5">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          aria-checked={value === o.value}
+          onClick={() => onChange(o.value)}
+          className={`h-8 rounded-[5px] px-3.5 text-[13px] font-medium transition-colors ${
+            value === o.value ? 'bg-white text-zinc-900 shadow-[0_1px_2px_rgba(16,24,40,0.08)] ring-1 ring-zinc-200' : 'text-zinc-500 hover:text-zinc-800'
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 // ---------- Steps ----------
 
 const steps = [
@@ -219,15 +296,9 @@ function validate(step: number, f: TemplateForm): Errors {
     } else if (!/^ssh:\/\/\S+/.test(f.baseUrl.trim())) e.baseUrl = 'Enter a host like ssh://10.0.0.1:22'
   }
   if (step === 1) {
-    const req: Record<Auth, (keyof TemplateForm)[]> = {
-      'aws-sigv4': ['accessKeyId', 'region', 'service', 'secretAccessKey'],
-      oauth2: ['tokenUrl', 'clientId', 'clientSecret'],
-      basic: ['username', 'password'],
-      bearer: ['token'],
-      'ssh-password': ['username', 'password'],
-      'ssh-key': ['username', 'privateKey'],
-    }
-    req[f.auth].forEach((k) => need(k))
+    configFields[f.auth].forEach((k) => need(k))
+    if (f.credMode === 'system') need('systemUser', 'Choose a system user')
+    else secretFields[f.auth].forEach((k) => need(k))
     if (f.conn === 'https') {
       need('path')
       if (!f.body.includes('{new_password}')) e.body = 'The body must contain {new_password}.'
@@ -267,7 +338,7 @@ function Stepper({ current, done, onGo }: { current: number; done: number; onGo:
               </span>
               <span className="pt-0.5">
                 <span className={`block text-[13.5px] leading-5 font-medium ${active || complete ? 'text-zinc-900' : 'text-zinc-500'}`}>{s.title}</span>
-                <span className="block text-[12px] text-zinc-500">{s.description}</span>
+                <span className="block whitespace-nowrap text-[12px] text-zinc-500">{s.description}</span>
               </span>
             </button>
             {i < steps.length - 1 && <span className={`mx-4 mt-4 h-px min-w-6 flex-1 ${complete ? 'bg-brand/40' : 'bg-zinc-200'}`} />}
@@ -332,7 +403,7 @@ export default function TemplateFormPage({
       />
 
       <div className="flex-1 px-8 py-8">
-        <div className="mx-auto max-w-3xl space-y-6">
+        <div className="max-w-3xl space-y-6">
           <Stepper current={step} done={done} onGo={(i) => (setErrors({}), setStep(i))} />
 
           {preset && step === 0 && (
@@ -362,31 +433,93 @@ export default function TemplateFormPage({
                   <Input value={f.baseUrl} onChange={set('baseUrl')} placeholder={isSsh ? 'ssh://10.0.0.1:22' : 'https://app.example.com/api'} invalid={!!errors.baseUrl} />
                 </Field>
                 {!isSsh && (
-                  <div className="col-span-2">
-                    <label className="flex items-center gap-2.5 text-[13px] font-medium text-zinc-800">
-                      <input type="checkbox" checked={f.verifyTls} onChange={(e) => set('verifyTls')(e.target.checked)} className="h-4 w-4 rounded border-zinc-300 accent-brand" />
-                      Verify TLS certificate
-                    </label>
-                    <p className="mt-1 pl-[26px] text-[12px] text-zinc-500">Turn off only for an internal webapp with a self-signed certificate.</p>
-                  </div>
+                  <Advanced>
+                    <div className="col-span-2">
+                      <label className="flex items-center gap-2.5 text-[13px] font-medium text-zinc-800">
+                        <input type="checkbox" checked={f.verifyTls} onChange={(e) => set('verifyTls')(e.target.checked)} className="h-4 w-4 rounded border-zinc-300 accent-brand" />
+                        Verify TLS certificate
+                      </label>
+                      <p className="mt-1 pl-[26px] text-[12px] text-zinc-500">Turn off only for an internal webapp with a self-signed certificate.</p>
+                    </div>
+                  </Advanced>
                 )}
               </Group>
             )}
 
             {step === 1 && (
               <>
-                <Group title="Authentication" description="How PAM signs in to change the password.">
+                <Group title="Credentials" description="How PAM signs in to change the password.">
                   <Field label="Auth method" required className="col-span-2">
                     <Select value={f.auth} onChange={(v) => set('auth')(v as Auth)} options={authFor[f.conn].map((a) => ({ value: a, label: authLabels[a] }))} />
                   </Field>
+                  <div className="col-span-2">
+                    <span className="mb-1.5 block text-[13px] font-medium text-zinc-800">Sign in with</span>
+                    <Choice
+                      value={f.credMode}
+                      onChange={(v) => set('credMode')(v)}
+                      options={[
+                        { value: 'system', label: 'System user' },
+                        { value: 'manual', label: 'Enter credentials' },
+                      ]}
+                    />
+                  </div>
+
+                  {f.credMode === 'system' ? (
+                    <Field label="System user" required error={errors.systemUser} hint={`Its stored ${secretHint[f.auth]} are used to sign in.`} className="col-span-2">
+                      <Select
+                        value={f.systemUser}
+                        onChange={set('systemUser')}
+                        invalid={!!errors.systemUser}
+                        options={[{ value: '', label: 'Select…' }, ...systemUsers.map((u) => ({ value: u, label: u }))]}
+                      />
+                    </Field>
+                  ) : (
+                    <>
+                      {f.auth === 'aws-sigv4' && (
+                        <>
+                          <Field label="Access key ID" required error={errors.accessKeyId}>
+                            <Input value={f.accessKeyId} onChange={set('accessKeyId')} placeholder="AKIA…" invalid={!!errors.accessKeyId} />
+                          </Field>
+                          <Field label="Secret access key" required error={errors.secretAccessKey}>
+                            <Input type="password" value={f.secretAccessKey} onChange={set('secretAccessKey')} placeholder="Secret access key" invalid={!!errors.secretAccessKey} />
+                          </Field>
+                        </>
+                      )}
+                      {f.auth === 'oauth2' && (
+                        <>
+                          <Field label="Client ID" required error={errors.clientId}>
+                            <Input value={f.clientId} onChange={set('clientId')} invalid={!!errors.clientId} />
+                          </Field>
+                          <Field label="Client secret" required error={errors.clientSecret}>
+                            <Input type="password" value={f.clientSecret} onChange={set('clientSecret')} invalid={!!errors.clientSecret} />
+                          </Field>
+                        </>
+                      )}
+                      {(f.auth === 'basic' || f.auth === 'ssh-password' || f.auth === 'ssh-key') && (
+                        <Field label="Username" required error={errors.username} className={f.auth === 'ssh-key' ? 'col-span-2' : ''}>
+                          <Input value={f.username} onChange={set('username')} placeholder="admin" invalid={!!errors.username} />
+                        </Field>
+                      )}
+                      {(f.auth === 'basic' || f.auth === 'ssh-password') && (
+                        <Field label="Password" required error={errors.password}>
+                          <Input type="password" value={f.password} onChange={set('password')} invalid={!!errors.password} />
+                        </Field>
+                      )}
+                      {f.auth === 'ssh-key' && (
+                        <Field label="Private key" required error={errors.privateKey} className="col-span-2">
+                          <Code value={f.privateKey} onChange={set('privateKey')} rows={4} invalid={!!errors.privateKey} />
+                        </Field>
+                      )}
+                      {f.auth === 'bearer' && (
+                        <Field label="Token" required error={errors.token} className="col-span-2">
+                          <Input type="password" value={f.token} onChange={set('token')} invalid={!!errors.token} />
+                        </Field>
+                      )}
+                    </>
+                  )}
+
                   {f.auth === 'aws-sigv4' && (
                     <>
-                      <Field label="Access key ID" required error={errors.accessKeyId}>
-                        <Input value={f.accessKeyId} onChange={set('accessKeyId')} placeholder="AKIA…" invalid={!!errors.accessKeyId} />
-                      </Field>
-                      <Field label="Secret access key" required error={errors.secretAccessKey}>
-                        <Input type="password" value={f.secretAccessKey} onChange={set('secretAccessKey')} placeholder="Secret access key" invalid={!!errors.secretAccessKey} />
-                      </Field>
                       <Field label="Region" required error={errors.region}>
                         <Input value={f.region} onChange={set('region')} placeholder="us-east-1" invalid={!!errors.region} />
                       </Field>
@@ -400,36 +533,12 @@ export default function TemplateFormPage({
                       <Field label="Token URL" required error={errors.tokenUrl} className="col-span-2">
                         <Input value={f.tokenUrl} onChange={set('tokenUrl')} placeholder="https://login.example.com/oauth2/token" invalid={!!errors.tokenUrl} />
                       </Field>
-                      <Field label="Client ID" required error={errors.clientId}>
-                        <Input value={f.clientId} onChange={set('clientId')} invalid={!!errors.clientId} />
-                      </Field>
-                      <Field label="Client secret" required error={errors.clientSecret}>
-                        <Input type="password" value={f.clientSecret} onChange={set('clientSecret')} invalid={!!errors.clientSecret} />
-                      </Field>
-                      <Field label="Scope" hint="Optional." className="col-span-2">
-                        <Input value={f.scope} onChange={set('scope')} />
-                      </Field>
+                      <Advanced>
+                        <Field label="Scope" hint="Optional." className="col-span-2">
+                          <Input value={f.scope} onChange={set('scope')} />
+                        </Field>
+                      </Advanced>
                     </>
-                  )}
-                  {(f.auth === 'basic' || f.auth === 'ssh-password' || f.auth === 'ssh-key') && (
-                    <Field label="Username" required error={errors.username} className={f.auth === 'ssh-key' ? 'col-span-2' : ''}>
-                      <Input value={f.username} onChange={set('username')} placeholder="admin" invalid={!!errors.username} />
-                    </Field>
-                  )}
-                  {(f.auth === 'basic' || f.auth === 'ssh-password') && (
-                    <Field label="Password" required error={errors.password}>
-                      <Input type="password" value={f.password} onChange={set('password')} invalid={!!errors.password} />
-                    </Field>
-                  )}
-                  {f.auth === 'ssh-key' && (
-                    <Field label="Private key" required error={errors.privateKey} className="col-span-2">
-                      <Code value={f.privateKey} onChange={set('privateKey')} rows={4} invalid={!!errors.privateKey} />
-                    </Field>
-                  )}
-                  {f.auth === 'bearer' && (
-                    <Field label="Token" required error={errors.token} className="col-span-2">
-                      <Input type="password" value={f.token} onChange={set('token')} invalid={!!errors.token} />
-                    </Field>
                   )}
                 </Group>
 
@@ -454,16 +563,6 @@ export default function TemplateFormPage({
                           <Input value={f.path} onChange={set('path')} placeholder="/users/{username}/password" invalid={!!errors.path} />
                         </Field>
                       </div>
-                      <Field label="Body format" className="col-span-2">
-                        <Select
-                          value={f.bodyFormat}
-                          onChange={set('bodyFormat')}
-                          options={[
-                            { value: 'json', label: 'JSON' },
-                            { value: 'form', label: 'Form (URL-encoded)' },
-                          ]}
-                        />
-                      </Field>
                       <Field
                         label="Request body (JSON)"
                         error={errors.body}
@@ -472,9 +571,21 @@ export default function TemplateFormPage({
                       >
                         <Code value={f.body} onChange={set('body')} rows={7} invalid={!!errors.body} />
                       </Field>
-                      <Field label="Extra headers (JSON)" error={errors.headers} hint="Optional. Authentication headers are added by the auth method." className="col-span-2">
-                        <Code value={f.headers} onChange={set('headers')} rows={3} invalid={!!errors.headers} />
-                      </Field>
+                      <Advanced hasError={!!errors.headers}>
+                        <Field label="Body format" hint="How the body is sent. JSON unless the API expects a form." className="col-span-2">
+                          <Select
+                            value={f.bodyFormat}
+                            onChange={set('bodyFormat')}
+                            options={[
+                              { value: 'json', label: 'JSON' },
+                              { value: 'form', label: 'Form (URL-encoded)' },
+                            ]}
+                          />
+                        </Field>
+                        <Field label="Extra headers (JSON)" error={errors.headers} hint="Optional. Authentication headers are added by the auth method." className="col-span-2">
+                          <Code value={f.headers} onChange={set('headers')} rows={3} invalid={!!errors.headers} />
+                        </Field>
+                      </Advanced>
                     </>
                   )}
                 </Group>
@@ -498,15 +609,17 @@ export default function TemplateFormPage({
                       <Field label="Success status codes" hint="Comma-separated. Leave blank to accept any 2xx response." className="col-span-2">
                         <Input value={f.statusCodes} onChange={set('statusCodes')} placeholder="200" />
                       </Field>
-                      <Field label="Success field (optional)">
-                        <Input value={f.successField} onChange={set('successField')} placeholder="result.status" />
-                      </Field>
-                      <Field label="Success value (optional)">
-                        <Input value={f.successValue} onChange={set('successValue')} placeholder="ok" />
-                      </Field>
-                      <Field label="Error message field (optional)" hint="Dot path to the error message in the JSON response, e.g. error.message." className="col-span-2">
-                        <Input value={f.errorField} onChange={set('errorField')} placeholder="error.message" />
-                      </Field>
+                      <Advanced>
+                        <Field label="Success field (optional)">
+                          <Input value={f.successField} onChange={set('successField')} placeholder="result.status" />
+                        </Field>
+                        <Field label="Success value (optional)">
+                          <Input value={f.successValue} onChange={set('successValue')} placeholder="ok" />
+                        </Field>
+                        <Field label="Error message field (optional)" hint="Dot path to the error message in the JSON response, e.g. error.message." className="col-span-2">
+                          <Input value={f.errorField} onChange={set('errorField')} placeholder="error.message" />
+                        </Field>
+                      </Advanced>
                     </>
                   )}
                 </Group>
@@ -527,7 +640,7 @@ export default function TemplateFormPage({
       </div>
 
       <div className="sticky bottom-0 border-t border-zinc-200 bg-white/95 px-8 py-3 shadow-[0_-4px_12px_rgba(16,24,40,0.05)] backdrop-blur">
-        <div className="mx-auto flex max-w-3xl items-center justify-between">
+        <div className="flex max-w-3xl items-center justify-between">
           <button onClick={onBack} className="h-9 rounded-md px-3 text-[13px] text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900">
             Cancel
           </button>
