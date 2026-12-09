@@ -5,7 +5,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  KeyRound,
+  ArrowRight,
   Loader2,
   Pencil,
   Plus,
@@ -14,6 +14,8 @@ import {
   Trash2,
 } from 'lucide-react'
 import AppShell from './components/AppShell'
+import PageHeader from './components/PageHeader'
+import TemplateFormPage, { authLabels, type TemplateForm } from './TemplateForm'
 
 type Tag = 'Cloud' | 'Network'
 type Brand = 'entra' | 'aws' | 'forti'
@@ -86,26 +88,6 @@ const initialRows: Row[] = [
 ]
 
 // ---------- Shared bits ----------
-
-function PageHeader({ top, title, subtitle, action }: { top: ReactNode; title: string; subtitle: string; action?: ReactNode }) {
-  return (
-    <div className="border-b border-zinc-200 bg-white px-8 pt-6 pb-6">
-      {top}
-      <div className="mt-3 flex items-center justify-between gap-6">
-        <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand/10">
-            <KeyRound className="h-5 w-5 text-brand" />
-          </span>
-          <div>
-            <h1 className="text-[24px] leading-8 font-semibold tracking-tight text-zinc-900">{title}</h1>
-            <p className="text-[13.5px] text-zinc-500">{subtitle}</p>
-          </div>
-        </div>
-        {action}
-      </div>
-    </div>
-  )
-}
 
 function SearchBox({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
@@ -269,19 +251,16 @@ function TemplateList({ rows, onDelete, onAdd }: { rows: Row[]; onDelete: (id: s
 
 // ---------- Add ----------
 
-const CUSTOM = 'custom'
-
+// One click opens the template page: no select-then-continue step.
 function TemplateCard({
-  selected,
-  onSelect,
+  onOpen,
   icon,
   name,
   description,
   tags,
   dashed,
 }: {
-  selected: boolean
-  onSelect: () => void
+  onOpen: () => void
   icon: ReactNode
   name: string
   description: string
@@ -291,12 +270,9 @@ function TemplateCard({
   return (
     <button
       type="button"
-      aria-pressed={selected}
-      onClick={onSelect}
-      className={`relative flex h-full flex-col items-start gap-4 rounded-lg border bg-white p-5 text-left transition-[border-color,box-shadow] ${
-        selected
-          ? 'border-brand ring-2 ring-brand/15'
-          : `${dashed ? 'border-dashed border-zinc-300' : 'border-zinc-200'} hover:border-zinc-300 hover:shadow-[0_2px_8px_rgba(16,24,40,0.06)]`
+      onClick={onOpen}
+      className={`group relative flex h-full flex-col items-start gap-4 rounded-lg border bg-white p-5 text-left transition-[border-color,box-shadow] hover:border-brand/40 hover:shadow-[0_2px_8px_rgba(16,24,40,0.06)] ${
+        dashed ? 'border-dashed border-zinc-300' : 'border-zinc-200'
       }`}
     >
       <span
@@ -317,11 +293,7 @@ function TemplateCard({
           ))}
         </span>
       )}
-      {selected && (
-        <span className="absolute top-3 right-3 flex h-5 w-5 items-center justify-center rounded-full bg-brand text-white">
-          <Check className="h-3 w-3" strokeWidth={3} />
-        </span>
-      )}
+      <ArrowRight className="absolute top-5 right-5 h-4 w-4 text-zinc-300 transition-colors group-hover:text-brand" />
     </button>
   )
 }
@@ -338,10 +310,9 @@ function Section({ title, description, children }: { title: string; description:
   )
 }
 
-function AddTemplate({ onBack }: { onBack: () => void }) {
+function AddTemplate({ onBack, onOpen }: { onBack: () => void; onOpen: (presetId: string | null) => void }) {
   const [query, setQuery] = useState('')
   const [tag, setTag] = useState<'all' | Tag>('all')
-  const [selected, setSelected] = useState<string | null>(null)
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -349,8 +320,6 @@ function AddTemplate({ onBack }: { onBack: () => void }) {
       (p) => (tag === 'all' || p.tags.includes(tag)) && (!q || `${p.name} ${p.description}`.toLowerCase().includes(q)),
     )
   }, [query, tag])
-
-  const chosen = selected === CUSTOM ? 'Custom template' : presets.find((p) => p.id === selected)?.name
 
   return (
     <div className="flex min-h-full flex-col">
@@ -371,8 +340,7 @@ function AddTemplate({ onBack }: { onBack: () => void }) {
             icon={<Plus className="h-6 w-6" />}
             name="Custom template"
             description="Set your own target, auth method, change call and password policy."
-            selected={selected === CUSTOM}
-            onSelect={() => setSelected(CUSTOM)}
+            onOpen={() => onOpen(null)}
           />
         </Section>
 
@@ -394,15 +362,7 @@ function AddTemplate({ onBack }: { onBack: () => void }) {
             </div>
           </div>
           {shown.map((p) => (
-            <TemplateCard
-              key={p.id}
-              icon={<Logo brand={p.brand} />}
-              name={p.name}
-              description={p.description}
-              tags={p.tags}
-              selected={selected === p.id}
-              onSelect={() => setSelected(p.id)}
-            />
+            <TemplateCard key={p.id} icon={<Logo brand={p.brand} />} name={p.name} description={p.description} tags={p.tags} onOpen={() => onOpen(p.id)} />
           ))}
           {shown.length === 0 && (
             <div className="col-span-full flex flex-col items-center rounded-lg border border-zinc-200 px-6 py-10 text-center">
@@ -413,37 +373,28 @@ function AddTemplate({ onBack }: { onBack: () => void }) {
           )}
         </Section>
       </div>
-
-      {chosen && (
-        <div className="sticky bottom-0 border-t border-zinc-200 bg-white/95 px-8 py-3 shadow-[0_-4px_12px_rgba(16,24,40,0.05)] backdrop-blur">
-          <div className="flex items-center justify-between">
-            <span className="text-[13px] text-zinc-700">
-              Selected: <span className="font-medium text-zinc-900">{chosen}</span>
-            </span>
-            <div className="flex gap-2">
-              <button onClick={() => setSelected(null)} className="h-8 rounded-md px-3 text-[13px] text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900">
-                Cancel
-              </button>
-              <button className="h-8 rounded-md bg-brand px-3.5 text-[13px] font-medium text-white hover:bg-[#3f63e8]">Continue</button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   )
 }
 
+type View = { name: 'list' } | { name: 'add' } | { name: 'form'; presetId: string | null }
+
 export default function App() {
-  const [view, setView] = useState<'list' | 'add'>('list')
+  const [view, setView] = useState<View>({ name: 'list' })
   const [rows, setRows] = useState(initialRows)
+
+  const save = (f: TemplateForm) => {
+    setRows((r) => [...r, { id: String(Date.now()), name: f.name.trim(), target: f.baseUrl.trim(), auth: authLabels[f.auth], policy: f.policy }])
+    setView({ name: 'list' })
+  }
 
   return (
     <AppShell>
-      {view === 'list' ? (
-        <TemplateList rows={rows} onDelete={(id) => setRows((r) => r.filter((x) => x.id !== id))} onAdd={() => setView('add')} />
-      ) : (
-        <AddTemplate onBack={() => setView('list')} />
+      {view.name === 'list' && (
+        <TemplateList rows={rows} onDelete={(id) => setRows((r) => r.filter((x) => x.id !== id))} onAdd={() => setView({ name: 'add' })} />
       )}
+      {view.name === 'add' && <AddTemplate onBack={() => setView({ name: 'list' })} onOpen={(presetId) => setView({ name: 'form', presetId })} />}
+      {view.name === 'form' && <TemplateFormPage key={view.presetId ?? 'custom'} presetId={view.presetId} onBack={() => setView({ name: 'add' })} onSave={save} />}
     </AppShell>
   )
 }
