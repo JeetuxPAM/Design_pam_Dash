@@ -368,10 +368,21 @@ function AddTemplate({ onBack }: { onBack: () => void }) {
           </button>
         }
         title="Add Password Template"
-        subtitle="Start from a pre-configured template or build your own."
+        subtitle="Build your own template or start from a pre-configured one."
       />
 
       <div className="flex-1 space-y-10 px-8 py-8">
+        <Section title="Build your own" description="Define the steps yourself for any other system.">
+          <TemplateCard
+            dashed
+            icon={<Plus className="h-6 w-6" />}
+            name="Custom template"
+            description="Set your own target, auth method, change call and password policy."
+            selected={selected === CUSTOM}
+            onSelect={() => setSelected(CUSTOM)}
+          />
+        </Section>
+
         <Section title="Pre-configured" description="Ready-made rotation steps for common systems.">
           <div className="col-span-full flex flex-wrap items-center gap-3">
             <SearchBox value={query} onChange={setQuery} />
@@ -404,20 +415,9 @@ function AddTemplate({ onBack }: { onBack: () => void }) {
             <div className="col-span-full flex flex-col items-center rounded-lg border border-zinc-200 px-6 py-10 text-center">
               <SearchX className="h-6 w-6 text-zinc-400" />
               <p className="mt-3 text-[14px] font-medium text-zinc-800">No pre-configured templates match</p>
-              <p className="mt-1 text-[13px] text-zinc-500">Try another name or tag, or build your own below.</p>
+              <p className="mt-1 text-[13px] text-zinc-500">Try another name or tag, or build your own above.</p>
             </div>
           )}
-        </Section>
-
-        <Section title="Build your own" description="Define the steps yourself for any other system.">
-          <TemplateCard
-            dashed
-            icon={<Plus className="h-6 w-6" />}
-            name="Custom template"
-            description="Set your own target, auth method, change call and password policy."
-            selected={selected === CUSTOM}
-            onSelect={() => setSelected(CUSTOM)}
-          />
         </Section>
       </div>
 
