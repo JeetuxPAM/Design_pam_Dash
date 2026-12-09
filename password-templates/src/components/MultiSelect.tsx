@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, Search, X } from 'lucide-react'
+import { ChevronDown, Search, X } from 'lucide-react'
 
 // Dropdown that picks several values; picked ones show as removable chips.
 export default function MultiSelect({
@@ -35,7 +35,8 @@ export default function MultiSelect({
 
   const toggle = (o: string) => onChange(value.includes(o) ? value.filter((v) => v !== o) : [...value, o])
   const q = query.trim().toLowerCase()
-  const shown = options.filter((o) => !q || o.toLowerCase().includes(q))
+  // Picked values leave the menu and appear as chips in the box.
+  const shown = options.filter((o) => !value.includes(o) && (!q || o.toLowerCase().includes(q)))
 
   return (
     <div ref={ref} className="relative">
@@ -81,40 +82,23 @@ export default function MultiSelect({
             />
           </div>
           <ul role="listbox" aria-multiselectable="true" className="max-h-56 overflow-y-auto py-1">
-            {shown.map((o) => {
-              const on = value.includes(o)
-              return (
-                <li key={o}>
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={on}
-                    onClick={() => toggle(o)}
-                    className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-[13px] text-zinc-800 hover:bg-zinc-50"
-                  >
-                    <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${on ? 'border-brand bg-brand text-white' : 'border-zinc-300 bg-white'}`}>
-                      {on && <Check className="h-3 w-3" strokeWidth={3} />}
-                    </span>
-                    {o}
-                  </button>
-                </li>
-              )
-            })}
-            {shown.length === 0 && <li className="px-3 py-3 text-[13px] text-zinc-500">No users match “{query}”</li>}
-          </ul>
-          <div className="flex items-center justify-between border-t border-zinc-100 px-3 py-2 text-[12px] text-zinc-500">
-            <span>{value.length} selected</span>
-            <span className="flex gap-3">
-              {value.length > 0 && (
-                <button type="button" onClick={() => onChange([])} className="font-medium hover:text-zinc-800">
-                  Clear
+            {shown.map((o) => (
+              <li key={o}>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={false}
+                  onClick={() => (toggle(o), setQuery(''))}
+                  className="w-full px-3 py-2 text-left text-[13px] text-zinc-800 hover:bg-zinc-50"
+                >
+                  {o}
                 </button>
-              )}
-              <button type="button" onClick={() => setOpen(false)} className="font-medium text-brand hover:text-[#3f63e8]">
-                Done
-              </button>
-            </span>
-          </div>
+              </li>
+            ))}
+            {shown.length === 0 && (
+              <li className="px-3 py-3 text-[13px] text-zinc-500">{q ? `No users match “${query}”` : 'All users are added'}</li>
+            )}
+          </ul>
         </div>
       )}
     </div>
