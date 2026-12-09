@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Info, Plus } from 'lucide-react'
 import PageHeader from './components/PageHeader'
+import CredentialModal from './components/CredentialModal'
+import PolicyModal from './components/PolicyModal'
 
 // ---------- Form model ----------
 
@@ -14,19 +16,11 @@ export type TemplateForm = {
   verifyTls: boolean
   auth: Auth
   systemUser: string // the saved System User PAM signs in as
-  // Secrets for a new System User, and non-secret auth config.
-  accessKeyId: string
+  // Non-secret auth config (secrets live on the System User).
   region: string
   service: string
-  secretAccessKey: string
   tokenUrl: string
-  clientId: string
-  clientSecret: string
   scope: string
-  username: string
-  password: string
-  token: string
-  privateKey: string
   // Change password call (HTTPS)
   method: string
   path: string
@@ -59,15 +53,6 @@ const authFor: Record<Conn, Auth[]> = {
 }
 export const systemUsers = ['svc-pam-rotator', 'aws-iam-rotator', 'entra-graph-app', 'fortigate-admin', 'linux-root']
 
-// Secrets come from the System User when one is picked; config fields always show.
-const secretFields: Record<Auth, (keyof TemplateForm)[]> = {
-  'aws-sigv4': ['accessKeyId', 'secretAccessKey'],
-  oauth2: ['clientId', 'clientSecret'],
-  basic: ['username', 'password'],
-  bearer: ['token'],
-  'ssh-password': ['username', 'password'],
-  'ssh-key': ['username', 'privateKey'],
-}
 const secretHint: Record<Auth, string> = {
   'aws-sigv4': 'access key ID and secret access key',
   oauth2: 'client ID and client secret',
@@ -85,7 +70,7 @@ const configFields: Record<Auth, (keyof TemplateForm)[]> = {
   'ssh-key': [],
 }
 
-const policies = ['Default – system user', 'Strict – privileged accounts', 'Network devices']
+export const defaultPolicies = ['Default – system user', 'Strict – privileged accounts', 'Network devices']
 
 export const blankForm: TemplateForm = {
   name: '',
@@ -94,18 +79,10 @@ export const blankForm: TemplateForm = {
   verifyTls: true,
   auth: 'basic',
   systemUser: '',
-  accessKeyId: '',
   region: '',
   service: '',
-  secretAccessKey: '',
   tokenUrl: '',
-  clientId: '',
-  clientSecret: '',
   scope: '',
-  username: '',
-  password: '',
-  token: '',
-  privateKey: '',
   method: 'POST',
   path: '',
   bodyFormat: 'json',
@@ -118,7 +95,7 @@ export const blankForm: TemplateForm = {
   errorField: '',
   expectOutput: '',
   errorPattern: '',
-  policy: policies[0],
+  policy: defaultPolicies[0],
 }
 
 // Pre-configured templates open the same page with these values filled in.
@@ -220,10 +197,10 @@ function Code({ value, onChange, rows = 6, invalid }: { value: string; onChange:
   )
 }
 
-// On wide screens a step's sections sit side by side; `wide` spans both columns.
-function Group({ title, description, children, wide }: { title: string; description?: string; children: ReactNode; wide?: boolean }) {
+
+function Group({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
-    <section className={`px-6 py-5 ${wide ? 'lg:col-span-2' : ''}`}>
+    <section className="px-6 py-5">
       <h3 className="text-[15px] leading-6 font-semibold text-zinc-900">{title}</h3>
       {description && <p className="text-[13px] text-zinc-500">{description}</p>}
       <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4">{children}</div>
@@ -248,6 +225,19 @@ function Advanced({ hasError, children }: { hasError?: boolean; children: ReactN
       </button>
       {shown && <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4">{children}</div>}
     </div>
+  )
+}
+
+// Secondary button that sits beside a dropdown.
+function AddButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-brand/30 bg-brand/[0.04] px-3.5 text-[13px] font-medium whitespace-nowrap text-brand hover:bg-brand/[0.08]"
+    >
+      <Plus className="h-4 w-4" /> {children}
+    </button>
   )
 }
 
@@ -349,30 +339,11 @@ export default function TemplateFormPage({
     setF((p) => ({ ...p, [k]: v }))
     setErrors((e) => ({ ...e, [k]: undefined }))
   }
-  // Adding a System User inline, without leaving the template.
+  // New System Users and policies are created in a dialog, then picked here.
   const [users, setUsers] = useState(systemUsers)
-  const [adding, setAdding] = useState(false)
-  const [newName, setNewName] = useState('')
-  const [nuErr, setNuErr] = useState<Errors & { name?: string }>({})
-  const setS = <K extends keyof TemplateForm>(k: K) => (v: TemplateForm[K]) => {
-    setF((p) => ({ ...p, [k]: v }))
-    setNuErr((e) => ({ ...e, [k]: undefined }))
-  }
-  const addUser = () => {
-    const e: Errors & { name?: string } = {}
-    const name = newName.trim()
-    if (!name) e.name = 'Required'
-    else if (users.includes(name)) e.name = 'A system user with this name already exists'
-    secretFields[f.auth].forEach((k) => {
-      if (!String(f[k]).trim()) e[k] = 'Required'
-    })
-    setNuErr(e)
-    if (Object.keys(e).length) return
-    setUsers((u) => [...u, name])
-    set('systemUser')(name)
-    setNewName('')
-    setAdding(false)
-  }
+  const [policies, setPolicies] = useState(defaultPolicies)
+  const [dialog, setDialog] = useState<'user' | 'policy' | null>(null)
+  const closeDialog = () => setDialog(null)
 
   const setConn = (conn: Conn) => {
     setF((p) => ({ ...p, conn, auth: authFor[conn][0], baseUrl: p.baseUrl || (conn === 'ssh' ? 'ssh://' : '') }))
@@ -414,9 +385,9 @@ export default function TemplateFormPage({
             </div>
           )}
 
-          <div className="grid divide-y divide-zinc-100 rounded-lg border border-zinc-200 bg-white lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+          <div className="divide-y divide-zinc-100 rounded-lg border border-zinc-200 bg-white">
             {step === 0 && (
-              <Group wide title="Target system" description="What this template rotates passwords on.">
+              <Group title="Target system" description="What this template rotates passwords on.">
                 <Field label="Name" required error={errors.name}>
                   <Input value={f.name} onChange={set('name')} placeholder="e.g. Billing app admin" invalid={!!errors.name} />
                 </Field>
@@ -434,15 +405,13 @@ export default function TemplateFormPage({
                   <Input value={f.baseUrl} onChange={set('baseUrl')} placeholder={isSsh ? 'ssh://10.0.0.1:22' : 'https://app.example.com/api'} invalid={!!errors.baseUrl} />
                 </Field>
                 {!isSsh && (
-                  <Advanced>
-                    <div className="col-span-2">
-                      <label className="flex items-center gap-2.5 text-[13px] font-medium text-zinc-800">
-                        <input type="checkbox" checked={f.verifyTls} onChange={(e) => set('verifyTls')(e.target.checked)} className="h-4 w-4 rounded border-zinc-300 accent-brand" />
-                        Verify TLS certificate
-                      </label>
-                      <p className="mt-1 pl-[26px] text-[12px] text-zinc-500">Turn off only for an internal webapp with a self-signed certificate.</p>
-                    </div>
-                  </Advanced>
+                  <div className="col-span-2">
+                    <label className="flex items-center gap-2.5 text-[13px] font-medium text-zinc-800">
+                      <input type="checkbox" checked={f.verifyTls} onChange={(e) => set('verifyTls')(e.target.checked)} className="h-4 w-4 rounded border-zinc-300 accent-brand" />
+                      Verify TLS certificate
+                    </label>
+                    <p className="mt-1 pl-[26px] text-[12px] text-zinc-500">Turn off only for an internal webapp with a self-signed certificate.</p>
+                  </div>
                 )}
               </Group>
             )}
@@ -454,87 +423,25 @@ export default function TemplateFormPage({
                     <Select value={f.auth} onChange={(v) => set('auth')(v as Auth)} options={authFor[f.conn].map((a) => ({ value: a, label: authLabels[a] }))} />
                   </Field>
                   <div className="col-span-2">
-                    <div className="mb-1.5 flex items-center justify-between">
-                      <span className="text-[13px] font-medium text-zinc-800">
-                        System user<span className="ml-0.5 text-red-500">*</span>
-                      </span>
-                      {!adding && (
-                        <button type="button" onClick={() => setAdding(true)} className="inline-flex items-center gap-1 text-[13px] font-medium text-brand hover:text-[#3f63e8]">
-                          <Plus className="h-3.5 w-3.5" /> Add new user
-                        </button>
-                      )}
+                    <span className="mb-1.5 block text-[13px] font-medium text-zinc-800">
+                      System user<span className="ml-0.5 text-red-500">*</span>
+                    </span>
+                    <div className="flex gap-2">
+                      <div className="min-w-0 flex-1">
+                        <Select
+                          value={f.systemUser}
+                          onChange={set('systemUser')}
+                          invalid={!!errors.systemUser}
+                          label="System user"
+                          options={[{ value: '', label: 'Select…' }, ...users.map((u) => ({ value: u, label: u }))]}
+                        />
+                      </div>
+                      <AddButton onClick={() => setDialog('user')}>Add new user</AddButton>
                     </div>
-                    <Select
-                      value={f.systemUser}
-                      onChange={set('systemUser')}
-                      invalid={!!errors.systemUser}
-                      label="System user"
-                      options={[{ value: '', label: 'Select…' }, ...users.map((u) => ({ value: u, label: u }))]}
-                    />
                     {errors.systemUser ? (
                       <span className="mt-1.5 block text-[12px] text-red-600">{errors.systemUser}</span>
                     ) : (
                       <span className="mt-1.5 block text-[12px] leading-5 text-zinc-500">Its stored {secretHint[f.auth]} are used to sign in.</span>
-                    )}
-
-                    {adding && (
-                      <div className="mt-4 rounded-lg border border-zinc-200 bg-zinc-50/60 p-4">
-                        <p className="text-[13px] font-semibold text-zinc-900">New system user</p>
-                        <p className="text-[12px] text-zinc-500">Saved to System Users and selected for this template.</p>
-                        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4">
-                          <Field label="Name" required error={nuErr.name} className="col-span-2">
-                            <Input value={newName} onChange={(v) => (setNewName(v), setNuErr((e) => ({ ...e, name: undefined })))} placeholder="e.g. billing-rotator" invalid={!!nuErr.name} />
-                          </Field>
-                          {f.auth === 'aws-sigv4' && (
-                            <>
-                              <Field label="Access key ID" required error={nuErr.accessKeyId}>
-                                <Input value={f.accessKeyId} onChange={setS('accessKeyId')} placeholder="AKIA…" invalid={!!nuErr.accessKeyId} />
-                              </Field>
-                              <Field label="Secret access key" required error={nuErr.secretAccessKey}>
-                                <Input type="password" value={f.secretAccessKey} onChange={setS('secretAccessKey')} invalid={!!nuErr.secretAccessKey} />
-                              </Field>
-                            </>
-                          )}
-                          {f.auth === 'oauth2' && (
-                            <>
-                              <Field label="Client ID" required error={nuErr.clientId}>
-                                <Input value={f.clientId} onChange={setS('clientId')} invalid={!!nuErr.clientId} />
-                              </Field>
-                              <Field label="Client secret" required error={nuErr.clientSecret}>
-                                <Input type="password" value={f.clientSecret} onChange={setS('clientSecret')} invalid={!!nuErr.clientSecret} />
-                              </Field>
-                            </>
-                          )}
-                          {(f.auth === 'basic' || f.auth === 'ssh-password' || f.auth === 'ssh-key') && (
-                            <Field label="Username" required error={nuErr.username} className={f.auth === 'ssh-key' ? 'col-span-2' : ''}>
-                              <Input value={f.username} onChange={setS('username')} placeholder="admin" invalid={!!nuErr.username} />
-                            </Field>
-                          )}
-                          {(f.auth === 'basic' || f.auth === 'ssh-password') && (
-                            <Field label="Password" required error={nuErr.password}>
-                              <Input type="password" value={f.password} onChange={setS('password')} invalid={!!nuErr.password} />
-                            </Field>
-                          )}
-                          {f.auth === 'ssh-key' && (
-                            <Field label="Private key" required error={nuErr.privateKey} className="col-span-2">
-                              <Code value={f.privateKey} onChange={setS('privateKey')} rows={4} invalid={!!nuErr.privateKey} />
-                            </Field>
-                          )}
-                          {f.auth === 'bearer' && (
-                            <Field label="Token" required error={nuErr.token} className="col-span-2">
-                              <Input type="password" value={f.token} onChange={setS('token')} invalid={!!nuErr.token} />
-                            </Field>
-                          )}
-                        </div>
-                        <div className="mt-4 flex justify-end gap-2">
-                          <button type="button" onClick={() => (setAdding(false), setNuErr({}))} className="h-8 rounded-md px-3 text-[13px] text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900">
-                            Cancel
-                          </button>
-                          <button type="button" onClick={addUser} className="h-8 rounded-md bg-brand px-3.5 text-[13px] font-medium text-white hover:bg-[#3f63e8]">
-                            Add user
-                          </button>
-                        </div>
-                      </div>
                     )}
                   </div>
 
@@ -644,14 +551,21 @@ export default function TemplateFormPage({
                   )}
                 </Group>
                 <Group title="Password policy" description="Rules for the new passwords this template sets.">
-                  <Field
-                    label="Password policy"
-                    required
-                    hint="New passwords for every system user rotated through this template are generated under this policy, not the one on their rotation policy. Choose one the target accepts, or create one under Password Policy."
-                    className="col-span-2"
-                  >
-                    <Select value={f.policy} onChange={set('policy')} options={policies.map((p) => ({ value: p, label: p }))} />
-                  </Field>
+                  <div className="col-span-2">
+                    <span className="mb-1.5 block text-[13px] font-medium text-zinc-800">
+                      Password policy<span className="ml-0.5 text-red-500">*</span>
+                    </span>
+                    <div className="flex gap-2">
+                      <div className="min-w-0 flex-1">
+                        <Select label="Password policy" value={f.policy} onChange={set('policy')} options={policies.map((p) => ({ value: p, label: p }))} />
+                      </div>
+                      <AddButton onClick={() => setDialog('policy')}>New policy</AddButton>
+                    </div>
+                    <span className="mt-1.5 block text-[12px] leading-5 text-zinc-500">
+                      New passwords for every system user rotated through this template are generated under this policy, not the one on their rotation policy. Pick one the target
+                      accepts, or create a new one.
+                    </span>
+                  </div>
                 </Group>
               </>
             )}
@@ -687,6 +601,29 @@ export default function TemplateFormPage({
           </div>
         </div>
       </div>
+
+      {dialog === 'user' && (
+        <CredentialModal
+          existing={users}
+          onClose={closeDialog}
+          onAdd={(name) => {
+            setUsers((u) => [...u, name])
+            set('systemUser')(name)
+            closeDialog()
+          }}
+        />
+      )}
+      {dialog === 'policy' && (
+        <PolicyModal
+          existing={policies}
+          onClose={closeDialog}
+          onAdd={(name) => {
+            setPolicies((p) => [...p, name])
+            set('policy')(name)
+            closeDialog()
+          }}
+        />
+      )}
     </div>
   )
 }
