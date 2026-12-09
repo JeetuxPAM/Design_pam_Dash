@@ -19,8 +19,8 @@ type Tag = 'Cloud' | 'Network'
 type Brand = 'entra' | 'aws' | 'forti'
 
 // Simple brand-coloured marks so each template is recognisable at a glance.
-function Logo({ brand, size = 'md' }: { brand: Brand; size?: 'sm' | 'md' }) {
-  const s = size === 'sm' ? 'h-4 w-4' : 'h-7 w-7'
+function Logo({ brand }: { brand: Brand }) {
+  const s = 'h-7 w-7'
   if (brand === 'entra')
     return (
       <svg viewBox="0 0 32 32" className={s} aria-hidden>
@@ -31,8 +31,8 @@ function Logo({ brand, size = 'md' }: { brand: Brand; size?: 'sm' | 'md' }) {
   if (brand === 'aws')
     return (
       <span className="flex flex-col items-center leading-none" aria-hidden>
-        <span className={`${size === 'sm' ? 'text-[9px]' : 'text-[15px]'} font-semibold tracking-tight text-[#232f3e]`}>aws</span>
-        <svg viewBox="0 0 28 6" className={size === 'sm' ? '-mt-px h-1 w-3.5' : '-mt-0.5 h-1.5 w-6'}>
+        <span className={`text-[15px] font-semibold tracking-tight text-[#232f3e]`}>aws</span>
+        <svg viewBox="0 0 28 6" className="-mt-0.5 h-1.5 w-6">
           <path d="M1 1.5c7 4 17 4 25 0" fill="none" stroke="#ff9900" strokeWidth="2" strokeLinecap="round" />
         </svg>
       </span>
@@ -76,13 +76,13 @@ const presets: Preset[] = [
   },
 ]
 
-type Row = { id: string; name: string; brand: Brand; target: string; auth: string; policy: string }
+type Row = { id: string; name: string; target: string; auth: string; policy: string }
 
 const initialRows: Row[] = [
-  { id: '1', name: 'AWS IAM (console password)', brand: 'aws', target: 'https://iam.amazonaws.com', auth: 'AWS Signature V4', policy: 'Default – system user' },
-  { id: '2', name: 'FortiGate firewall (SSH)', brand: 'forti', target: 'ssh://10.201.205.22', auth: 'SSH password', policy: 'Default – system user' },
-  { id: '3', name: 'Microsoft Entra ID (users)', brand: 'entra', target: 'https://graph.microsoft.com/v1.0', auth: 'OAuth 2.0 client credentials', policy: 'Default – system user' },
-  { id: '4', name: 'Microsoft Entra ID (admins)', brand: 'entra', target: 'https://graph.microsoft.com/v1.0', auth: 'OAuth 2.0 client credentials', policy: 'Default – system user' },
+  { id: '1', name: 'AWS IAM (console password)', target: 'https://iam.amazonaws.com', auth: 'AWS Signature V4', policy: 'Default – system user' },
+  { id: '2', name: 'FortiGate firewall (SSH)', target: 'ssh://10.201.205.22', auth: 'SSH password', policy: 'Default – system user' },
+  { id: '3', name: 'Microsoft Entra ID (users)', target: 'https://graph.microsoft.com/v1.0', auth: 'OAuth 2.0 client credentials', policy: 'Default – system user' },
+  { id: '4', name: 'Microsoft Entra ID (admins)', target: 'https://graph.microsoft.com/v1.0', auth: 'OAuth 2.0 client credentials', policy: 'Default – system user' },
 ]
 
 // ---------- Shared bits ----------
@@ -198,15 +198,8 @@ function TemplateList({ rows, onDelete, onAdd }: { rows: Row[]; onDelete: (id: s
               {shown.map((r) => (
                 <tr key={r.id} className="group hover:bg-zinc-50/70">
                   <td className="px-5 py-3.5">
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-zinc-100 bg-zinc-50">
-                        <Logo brand={r.brand} size="sm" />
-                      </span>
-                      <div className="min-w-0">
-                        <div className="truncate font-medium text-zinc-900">{r.name}</div>
-                        <div className="truncate text-[12px] text-zinc-500">{r.policy}</div>
-                      </div>
-                    </div>
+                    <div className="truncate font-medium text-zinc-900">{r.name}</div>
+                    <div className="truncate text-[12px] text-zinc-500">{r.policy}</div>
                   </td>
                   <td className="truncate px-4 py-3.5 text-zinc-600" title={r.target}>
                     {r.target}
