@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Info } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Info, Plus } from 'lucide-react'
 import PageHeader from './components/PageHeader'
 
 // ---------- Form model ----------
@@ -13,10 +13,8 @@ export type TemplateForm = {
   baseUrl: string
   verifyTls: boolean
   auth: Auth
-  // Sign in with a saved System User, or type the credentials here.
-  credMode: 'system' | 'manual'
-  systemUser: string
-  // Auth fields; which ones show depends on `auth` and `credMode`.
+  systemUser: string // the saved System User PAM signs in as
+  // Secrets for a new System User, and non-secret auth config.
   accessKeyId: string
   region: string
   service: string
@@ -95,7 +93,6 @@ export const blankForm: TemplateForm = {
   baseUrl: '',
   verifyTls: true,
   auth: 'basic',
-  credMode: 'system',
   systemUser: '',
   accessKeyId: '',
   region: '',
@@ -195,10 +192,10 @@ function Input({ value, onChange, placeholder, type = 'text', invalid }: { value
   return <input type={type} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className={`${control} h-9 ${invalid ? bad : ok}`} />
 }
 
-function Select({ value, onChange, options, invalid }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; invalid?: boolean }) {
+function Select({ value, onChange, options, invalid, label }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; invalid?: boolean; label?: string }) {
   return (
     <div className="relative">
-      <select value={value} onChange={(e) => onChange(e.target.value)} className={`${control} ${invalid ? bad : ok} h-9 appearance-none pr-9 ${value ? '' : 'text-zinc-400'}`}>
+      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className={`${control} ${invalid ? bad : ok} h-9 appearance-none pr-9 ${value ? '' : 'text-zinc-400'}`}>
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
@@ -253,27 +250,6 @@ function Advanced({ hasError, children }: { hasError?: boolean; children: ReactN
   )
 }
 
-function Choice<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[] }) {
-  return (
-    <div role="radiogroup" className="inline-flex rounded-md border border-zinc-200 bg-zinc-50 p-0.5">
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          role="radio"
-          aria-checked={value === o.value}
-          onClick={() => onChange(o.value)}
-          className={`h-8 rounded-[5px] px-3.5 text-[13px] font-medium transition-colors ${
-            value === o.value ? 'bg-white text-zinc-900 shadow-[0_1px_2px_rgba(16,24,40,0.08)] ring-1 ring-zinc-200' : 'text-zinc-500 hover:text-zinc-800'
-          }`}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  )
-}
-
 // ---------- Steps ----------
 
 const steps = [
@@ -297,8 +273,7 @@ function validate(step: number, f: TemplateForm): Errors {
   }
   if (step === 1) {
     configFields[f.auth].forEach((k) => need(k))
-    if (f.credMode === 'system') need('systemUser', 'Choose a system user')
-    else secretFields[f.auth].forEach((k) => need(k))
+    need('systemUser', 'Choose a system user, or add a new one')
     if (f.conn === 'https') {
       need('path')
       if (!f.body.includes('{new_password}')) e.body = 'The body must contain {new_password}.'
@@ -373,6 +348,31 @@ export default function TemplateFormPage({
     setF((p) => ({ ...p, [k]: v }))
     setErrors((e) => ({ ...e, [k]: undefined }))
   }
+  // Adding a System User inline, without leaving the template.
+  const [users, setUsers] = useState(systemUsers)
+  const [adding, setAdding] = useState(false)
+  const [newName, setNewName] = useState('')
+  const [nuErr, setNuErr] = useState<Errors & { name?: string }>({})
+  const setS = <K extends keyof TemplateForm>(k: K) => (v: TemplateForm[K]) => {
+    setF((p) => ({ ...p, [k]: v }))
+    setNuErr((e) => ({ ...e, [k]: undefined }))
+  }
+  const addUser = () => {
+    const e: Errors & { name?: string } = {}
+    const name = newName.trim()
+    if (!name) e.name = 'Required'
+    else if (users.includes(name)) e.name = 'A system user with this name already exists'
+    secretFields[f.auth].forEach((k) => {
+      if (!String(f[k]).trim()) e[k] = 'Required'
+    })
+    setNuErr(e)
+    if (Object.keys(e).length) return
+    setUsers((u) => [...u, name])
+    set('systemUser')(name)
+    setNewName('')
+    setAdding(false)
+  }
+
   const setConn = (conn: Conn) => {
     setF((p) => ({ ...p, conn, auth: authFor[conn][0], baseUrl: p.baseUrl || (conn === 'ssh' ? 'ssh://' : '') }))
     setErrors({})
@@ -453,70 +453,89 @@ export default function TemplateFormPage({
                     <Select value={f.auth} onChange={(v) => set('auth')(v as Auth)} options={authFor[f.conn].map((a) => ({ value: a, label: authLabels[a] }))} />
                   </Field>
                   <div className="col-span-2">
-                    <span className="mb-1.5 block text-[13px] font-medium text-zinc-800">Sign in with</span>
-                    <Choice
-                      value={f.credMode}
-                      onChange={(v) => set('credMode')(v)}
-                      options={[
-                        { value: 'system', label: 'System user' },
-                        { value: 'manual', label: 'Enter credentials' },
-                      ]}
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <span className="text-[13px] font-medium text-zinc-800">
+                        System user<span className="ml-0.5 text-red-500">*</span>
+                      </span>
+                      {!adding && (
+                        <button type="button" onClick={() => setAdding(true)} className="inline-flex items-center gap-1 text-[13px] font-medium text-brand hover:text-[#3f63e8]">
+                          <Plus className="h-3.5 w-3.5" /> Add new user
+                        </button>
+                      )}
+                    </div>
+                    <Select
+                      value={f.systemUser}
+                      onChange={set('systemUser')}
+                      invalid={!!errors.systemUser}
+                      label="System user"
+                      options={[{ value: '', label: 'Select…' }, ...users.map((u) => ({ value: u, label: u }))]}
                     />
-                  </div>
+                    {errors.systemUser ? (
+                      <span className="mt-1.5 block text-[12px] text-red-600">{errors.systemUser}</span>
+                    ) : (
+                      <span className="mt-1.5 block text-[12px] leading-5 text-zinc-500">Its stored {secretHint[f.auth]} are used to sign in.</span>
+                    )}
 
-                  {f.credMode === 'system' ? (
-                    <Field label="System user" required error={errors.systemUser} hint={`Its stored ${secretHint[f.auth]} are used to sign in.`} className="col-span-2">
-                      <Select
-                        value={f.systemUser}
-                        onChange={set('systemUser')}
-                        invalid={!!errors.systemUser}
-                        options={[{ value: '', label: 'Select…' }, ...systemUsers.map((u) => ({ value: u, label: u }))]}
-                      />
-                    </Field>
-                  ) : (
-                    <>
-                      {f.auth === 'aws-sigv4' && (
-                        <>
-                          <Field label="Access key ID" required error={errors.accessKeyId}>
-                            <Input value={f.accessKeyId} onChange={set('accessKeyId')} placeholder="AKIA…" invalid={!!errors.accessKeyId} />
+                    {adding && (
+                      <div className="mt-4 rounded-lg border border-zinc-200 bg-zinc-50/60 p-4">
+                        <p className="text-[13px] font-semibold text-zinc-900">New system user</p>
+                        <p className="text-[12px] text-zinc-500">Saved to System Users and selected for this template.</p>
+                        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4">
+                          <Field label="Name" required error={nuErr.name} className="col-span-2">
+                            <Input value={newName} onChange={(v) => (setNewName(v), setNuErr((e) => ({ ...e, name: undefined })))} placeholder="e.g. billing-rotator" invalid={!!nuErr.name} />
                           </Field>
-                          <Field label="Secret access key" required error={errors.secretAccessKey}>
-                            <Input type="password" value={f.secretAccessKey} onChange={set('secretAccessKey')} placeholder="Secret access key" invalid={!!errors.secretAccessKey} />
-                          </Field>
-                        </>
-                      )}
-                      {f.auth === 'oauth2' && (
-                        <>
-                          <Field label="Client ID" required error={errors.clientId}>
-                            <Input value={f.clientId} onChange={set('clientId')} invalid={!!errors.clientId} />
-                          </Field>
-                          <Field label="Client secret" required error={errors.clientSecret}>
-                            <Input type="password" value={f.clientSecret} onChange={set('clientSecret')} invalid={!!errors.clientSecret} />
-                          </Field>
-                        </>
-                      )}
-                      {(f.auth === 'basic' || f.auth === 'ssh-password' || f.auth === 'ssh-key') && (
-                        <Field label="Username" required error={errors.username} className={f.auth === 'ssh-key' ? 'col-span-2' : ''}>
-                          <Input value={f.username} onChange={set('username')} placeholder="admin" invalid={!!errors.username} />
-                        </Field>
-                      )}
-                      {(f.auth === 'basic' || f.auth === 'ssh-password') && (
-                        <Field label="Password" required error={errors.password}>
-                          <Input type="password" value={f.password} onChange={set('password')} invalid={!!errors.password} />
-                        </Field>
-                      )}
-                      {f.auth === 'ssh-key' && (
-                        <Field label="Private key" required error={errors.privateKey} className="col-span-2">
-                          <Code value={f.privateKey} onChange={set('privateKey')} rows={4} invalid={!!errors.privateKey} />
-                        </Field>
-                      )}
-                      {f.auth === 'bearer' && (
-                        <Field label="Token" required error={errors.token} className="col-span-2">
-                          <Input type="password" value={f.token} onChange={set('token')} invalid={!!errors.token} />
-                        </Field>
-                      )}
-                    </>
-                  )}
+                          {f.auth === 'aws-sigv4' && (
+                            <>
+                              <Field label="Access key ID" required error={nuErr.accessKeyId}>
+                                <Input value={f.accessKeyId} onChange={setS('accessKeyId')} placeholder="AKIA…" invalid={!!nuErr.accessKeyId} />
+                              </Field>
+                              <Field label="Secret access key" required error={nuErr.secretAccessKey}>
+                                <Input type="password" value={f.secretAccessKey} onChange={setS('secretAccessKey')} invalid={!!nuErr.secretAccessKey} />
+                              </Field>
+                            </>
+                          )}
+                          {f.auth === 'oauth2' && (
+                            <>
+                              <Field label="Client ID" required error={nuErr.clientId}>
+                                <Input value={f.clientId} onChange={setS('clientId')} invalid={!!nuErr.clientId} />
+                              </Field>
+                              <Field label="Client secret" required error={nuErr.clientSecret}>
+                                <Input type="password" value={f.clientSecret} onChange={setS('clientSecret')} invalid={!!nuErr.clientSecret} />
+                              </Field>
+                            </>
+                          )}
+                          {(f.auth === 'basic' || f.auth === 'ssh-password' || f.auth === 'ssh-key') && (
+                            <Field label="Username" required error={nuErr.username} className={f.auth === 'ssh-key' ? 'col-span-2' : ''}>
+                              <Input value={f.username} onChange={setS('username')} placeholder="admin" invalid={!!nuErr.username} />
+                            </Field>
+                          )}
+                          {(f.auth === 'basic' || f.auth === 'ssh-password') && (
+                            <Field label="Password" required error={nuErr.password}>
+                              <Input type="password" value={f.password} onChange={setS('password')} invalid={!!nuErr.password} />
+                            </Field>
+                          )}
+                          {f.auth === 'ssh-key' && (
+                            <Field label="Private key" required error={nuErr.privateKey} className="col-span-2">
+                              <Code value={f.privateKey} onChange={setS('privateKey')} rows={4} invalid={!!nuErr.privateKey} />
+                            </Field>
+                          )}
+                          {f.auth === 'bearer' && (
+                            <Field label="Token" required error={nuErr.token} className="col-span-2">
+                              <Input type="password" value={f.token} onChange={setS('token')} invalid={!!nuErr.token} />
+                            </Field>
+                          )}
+                        </div>
+                        <div className="mt-4 flex justify-end gap-2">
+                          <button type="button" onClick={() => (setAdding(false), setNuErr({}))} className="h-8 rounded-md px-3 text-[13px] text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900">
+                            Cancel
+                          </button>
+                          <button type="button" onClick={addUser} className="h-8 rounded-md bg-brand px-3.5 text-[13px] font-medium text-white hover:bg-[#3f63e8]">
+                            Add user
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
 
                   {f.auth === 'aws-sigv4' && (
                     <>
