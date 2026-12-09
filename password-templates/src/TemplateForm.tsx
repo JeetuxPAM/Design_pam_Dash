@@ -220,12 +220,13 @@ function Code({ value, onChange, rows = 6, invalid }: { value: string; onChange:
   )
 }
 
-function Group({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+// On wide screens a step's sections sit side by side; `wide` spans both columns.
+function Group({ title, description, children, wide }: { title: string; description?: string; children: ReactNode; wide?: boolean }) {
   return (
-    <section className="px-6 py-6">
+    <section className={`px-6 py-5 ${wide ? 'lg:col-span-2' : ''}`}>
       <h3 className="text-[15px] leading-6 font-semibold text-zinc-900">{title}</h3>
       {description && <p className="text-[13px] text-zinc-500">{description}</p>}
-      <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-5">{children}</div>
+      <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4">{children}</div>
     </section>
   )
 }
@@ -245,7 +246,7 @@ function Advanced({ hasError, children }: { hasError?: boolean; children: ReactN
         Advanced settings
         <ChevronDown className={`h-4 w-4 transition-transform ${shown ? 'rotate-180' : ''}`} />
       </button>
-      {shown && <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-5">{children}</div>}
+      {shown && <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4">{children}</div>}
     </div>
   )
 }
@@ -402,8 +403,8 @@ export default function TemplateFormPage({
         subtitle="Three short steps: connection, authentication, then the success check and policy."
       />
 
-      <div className="flex-1 px-8 py-8">
-        <div className="space-y-6">
+      <div className="flex-1 px-8 py-6">
+        <div className="space-y-5">
           <Stepper current={step} done={done} onGo={(i) => (setErrors({}), setStep(i))} />
 
           {preset && step === 0 && (
@@ -413,13 +414,13 @@ export default function TemplateFormPage({
             </div>
           )}
 
-          <div className="divide-y divide-zinc-100 rounded-lg border border-zinc-200 bg-white">
+          <div className="grid divide-y divide-zinc-100 rounded-lg border border-zinc-200 bg-white lg:grid-cols-2 lg:divide-x lg:divide-y-0">
             {step === 0 && (
-              <Group title="Target system" description="What this template rotates passwords on.">
-                <Field label="Name" required error={errors.name} className="col-span-2">
+              <Group wide title="Target system" description="What this template rotates passwords on.">
+                <Field label="Name" required error={errors.name}>
                   <Input value={f.name} onChange={set('name')} placeholder="e.g. Billing app admin" invalid={!!errors.name} />
                 </Field>
-                <Field label="Connection type" className="col-span-2">
+                <Field label="Connection type">
                   <Select
                     value={f.conn}
                     onChange={(v) => setConn(v as Conn)}
@@ -570,7 +571,7 @@ export default function TemplateFormPage({
                       hint="One per line. Placeholders: {username}, {new_password}, {current_password}."
                       className="col-span-2"
                     >
-                      <Code value={f.commands} onChange={set('commands')} rows={7} invalid={!!errors.commands} />
+                      <Code value={f.commands} onChange={set('commands')} rows={5} invalid={!!errors.commands} />
                     </Field>
                   ) : (
                     <>
