@@ -7,12 +7,14 @@ export default function Modal({
   onSubmit,
   submitLabel = 'Add',
   children,
+  wide,
 }: {
   title: string
   onClose: () => void
   onSubmit: () => void
   submitLabel?: string
   children: ReactNode
+  wide?: boolean
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -22,7 +24,7 @@ export default function Modal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/40 p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label={title} className="flex max-h-[88vh] w-full max-w-[680px] flex-col rounded-xl bg-white shadow-[0_24px_48px_rgba(16,24,40,0.18)]">
+      <div role="dialog" aria-modal="true" aria-label={title} className={`flex max-h-[88vh] w-full ${wide ? 'max-w-[880px]' : 'max-w-[680px]'} flex-col rounded-xl bg-white shadow-[0_24px_48px_rgba(16,24,40,0.18)]`}>
         <div className="flex items-center justify-between px-6 pt-5 pb-4">
           <h2 className="text-[19px] font-semibold tracking-tight text-zinc-900">{title}</h2>
           <button type="button" onClick={onClose} aria-label="Close" className="flex h-9 w-9 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900">
