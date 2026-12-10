@@ -16,7 +16,7 @@ type RuleId = (typeof rules)[number]['id']
 
 const assignOptions = [
   { value: '', label: 'Select…' },
-  { value: 'template', label: 'This password template' },
+  { value: 'template', label: 'This rotation template' },
   { value: 'all-users', label: 'All system users' },
   { value: 'groups', label: 'System user groups' },
 ]

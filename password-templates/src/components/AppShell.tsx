@@ -30,7 +30,7 @@ type NavItem = { label: string; icon: LucideIcon; menu?: boolean; children?: str
 
 const items: NavItem[] = [
   { label: 'Dashboard', icon: LayoutDashboard },
-  { label: 'System Users', icon: CircleUser, menu: true, children: ['System Users', 'System User Groups', 'Password Templates'] },
+  { label: 'System Users', icon: CircleUser, menu: true, children: ['System Users', 'System User Groups', 'Rotation Templates'] },
   { label: 'Certificate Manager', icon: FileBadge, menu: true },
   { label: 'Resources', icon: Server, menu: true },
   { label: 'Automations', icon: Cog, menu: true },
@@ -51,7 +51,7 @@ const idleRow = 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900'
 
 function SideNav() {
   const [openGroup, setOpenGroup] = useState<string | null>('System Users')
-  const [active, setActive] = useState({ group: 'System Users', item: 'Password Templates' })
+  const [active, setActive] = useState({ group: 'System Users', item: 'Rotation Templates' })
   const navRef = useRef<HTMLElement>(null)
 
   // The list scrolls on shorter screens; keep the current page in view on load.

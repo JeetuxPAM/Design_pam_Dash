@@ -148,14 +148,14 @@ function TemplateList({ rows, onDelete, onAdd }: { rows: Row[]; onDelete: (id: s
       <PageHeader
         top={
           <div className="text-[12px] text-zinc-500">
-            System Users <span className="mx-1.5 text-zinc-300">/</span> <span className="text-zinc-800">Password Templates</span>
+            System Users <span className="mx-1.5 text-zinc-300">/</span> <span className="text-zinc-800">Rotation Templates</span>
           </div>
         }
-        title="Password Templates"
+        title="Rotation Templates"
         subtitle="Reusable rules for how system user passwords are rotated."
         action={
           <button onClick={onAdd} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md bg-brand px-4 text-[13px] font-medium text-white hover:bg-[#3f63e8]">
-            <Plus className="h-4 w-4" /> Add Password Template
+            <Plus className="h-4 w-4" /> Add Rotation Template
           </button>
         }
       />
@@ -214,7 +214,7 @@ function TemplateList({ rows, onDelete, onAdd }: { rows: Row[]; onDelete: (id: s
               {shown.length === 0 && (
                 <tr>
                   <td colSpan={5} className="px-5 py-12 text-center">
-                    <p className="text-[14px] font-medium text-zinc-800">{rows.length === 0 ? 'No password templates yet' : `No templates match “${query}”`}</p>
+                    <p className="text-[14px] font-medium text-zinc-800">{rows.length === 0 ? 'No rotation templates yet' : `No templates match “${query}”`}</p>
                     <p className="mt-1 text-[13px] text-zinc-500">
                       {rows.length === 0 ? 'Add one to start rotating system user passwords.' : 'Try another name or target.'}
                     </p>
@@ -328,10 +328,10 @@ function AddTemplate({ onBack, onOpen }: { onBack: () => void; onOpen: (presetId
       <PageHeader
         top={
           <button onClick={onBack} className="inline-flex items-center gap-1.5 text-[12px] font-medium text-zinc-500 hover:text-brand">
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to Password Templates
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to Rotation Templates
           </button>
         }
-        title="Add Password Template"
+        title="Add Rotation Template"
         subtitle="Build your own template or start from a pre-configured one."
       />
 

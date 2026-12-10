@@ -88,7 +88,7 @@ export default function MultiSelect({
                   type="button"
                   role="option"
                   aria-selected={false}
-                  onClick={() => (toggle(o), setQuery(''))}
+                  onClick={() => (toggle(o), setQuery(''), setOpen(false))}
                   className="w-full px-3 py-2 text-left text-[13px] text-zinc-800 hover:bg-zinc-50"
                 >
                   {o}

@@ -245,9 +245,9 @@ function AddButton({ onClick, children }: { onClick: () => void; children: React
 // ---------- Steps ----------
 
 const steps = [
-  { title: 'Connection', description: 'Name and target system' },
+  { title: 'Target system', description: 'Name and connection' },
+  { title: 'Users & policy', description: 'System users and password policy' },
   { title: 'Auth & change call', description: 'Sign-in and change request' },
-  { title: 'Verify & policy', description: 'Success check and password rules' },
 ]
 
 type Errors = Partial<Record<keyof TemplateForm, string>>
@@ -264,8 +264,11 @@ function validate(step: number, f: TemplateForm): Errors {
     } else if (!/^ssh:\/\/\S+/.test(f.baseUrl.trim())) e.baseUrl = 'Enter a host like ssh://10.0.0.1:22'
   }
   if (step === 1) {
-    configFields[f.auth].forEach((k) => need(k))
     if (f.systemUsers.length === 0) e.systemUsers = 'Choose at least one system user, or add a new one'
+    need('policy')
+  }
+  if (step === 2) {
+    configFields[f.auth].forEach((k) => need(k))
     if (f.conn === 'https') {
       need('path')
       if (!f.body.includes('{new_password}')) e.body = 'The body must contain {new_password}.'
@@ -276,7 +279,6 @@ function validate(step: number, f: TemplateForm): Errors {
       }
     } else if (!f.commands.includes('{new_password}')) e.commands = 'The commands must contain {new_password}.'
   }
-  if (step === 2) need('policy')
   return e
 }
 
@@ -361,6 +363,8 @@ export default function TemplateFormPage({
   }
 
   const isSsh = f.conn === 'ssh'
+  // Next / Back / Cancel show only once this step's required fields are filled.
+  const ready = Object.keys(validate(step, f)).length === 0
 
   return (
     <div className="flex min-h-full flex-col">
@@ -372,7 +376,7 @@ export default function TemplateFormPage({
           </button>
         }
         title={preset ? `New template from ${preset.form.name}` : 'Custom template'}
-        subtitle="Three short steps: connection, authentication, then the success check and policy."
+        subtitle="Three short steps: the target system, its users and password policy, then how PAM signs in and changes the password."
       />
 
       <div className="flex-1 px-8 py-6">
@@ -419,10 +423,7 @@ export default function TemplateFormPage({
 
             {step === 1 && (
               <>
-                <Group title="Credentials" description="How PAM signs in to change the password.">
-                  <Field label="Auth method" required className="col-span-2">
-                    <Select value={f.auth} onChange={(v) => set('auth')(v as Auth)} options={authFor[f.conn].map((a) => ({ value: a, label: authLabels[a] }))} />
-                  </Field>
+                <Group title="System users" description="The accounts whose passwords this template rotates.">
                   <div className="col-span-2">
                     <span className="mb-1.5 block text-[13px] font-medium text-zinc-800">
                       System users<span className="ml-0.5 text-red-500">*</span>
@@ -436,12 +437,35 @@ export default function TemplateFormPage({
                     {errors.systemUsers ? (
                       <span className="mt-1.5 block text-[12px] text-red-600">{errors.systemUsers}</span>
                     ) : (
-                      <span className="mt-1.5 block text-[12px] leading-5 text-zinc-500">
-                        Pick one or more. Each user's stored {secretHint[f.auth]} are used to sign in.
-                      </span>
+                      <span className="mt-1.5 block text-[12px] leading-5 text-zinc-500">Pick one or more. Each user's stored credentials are used to sign in.</span>
                     )}
                   </div>
+                </Group>
+                <Group title="Password policy" description="Rules for the new passwords this template sets.">
+                  <div className="col-span-2">
+                    <span className="mb-1.5 block text-[13px] font-medium text-zinc-800">
+                      Password policy<span className="ml-0.5 text-red-500">*</span>
+                    </span>
+                    <div className="flex gap-2">
+                      <div className="min-w-0 flex-1">
+                        <Select label="Password policy" value={f.policy} onChange={set('policy')} options={policies.map((p) => ({ value: p, label: p }))} />
+                      </div>
+                      <AddButton onClick={() => setDialog('policy')}>New policy</AddButton>
+                    </div>
+                    <span className="mt-1.5 block text-[12px] leading-5 text-zinc-500">
+                      New passwords for every system user rotated through this template are generated under this policy. Pick one the target accepts, or create a new one.
+                    </span>
+                  </div>
+                </Group>
+              </>
+            )}
 
+            {step === 2 && (
+              <>
+                <Group title="Authentication" description="How PAM signs in to change the password.">
+                  <Field label="Authentication method" required className="col-span-2" hint={`Uses each system user's stored ${secretHint[f.auth]}.`}>
+                    <Select value={f.auth} onChange={(v) => set('auth')(v as Auth)} options={authFor[f.conn].map((a) => ({ value: a, label: authLabels[a] }))} />
+                  </Field>
                   {f.auth === 'aws-sigv4' && (
                     <>
                       <Field label="Region" required error={errors.region}>
@@ -495,7 +519,12 @@ export default function TemplateFormPage({
                       >
                         <Code value={f.body} onChange={set('body')} rows={7} invalid={!!errors.body} />
                       </Field>
-                      <Advanced hasError={!!errors.headers}>
+                    </>
+                  )}
+
+                  <Advanced hasError={!!errors.headers}>
+                    {!isSsh && (
+                      <>
                         <Field label="Body format" hint="How the body is sent. JSON unless the API expects a form." className="col-span-2">
                           <Select
                             value={f.bodyFormat}
@@ -509,31 +538,26 @@ export default function TemplateFormPage({
                         <Field label="Extra headers (JSON)" error={errors.headers} hint="Optional. Authentication headers are added by the auth method." className="col-span-2">
                           <Code value={f.headers} onChange={set('headers')} rows={3} invalid={!!errors.headers} />
                         </Field>
-                      </Advanced>
-                    </>
-                  )}
-                </Group>
-              </>
-            )}
-
-            {step === 2 && (
-              <>
-                <Group title="Success check" description="How PAM knows the change worked.">
-                  {isSsh ? (
-                    <>
-                      <Field label="Expected output (optional)" hint="Text that appears when the change succeeds.">
-                        <Input value={f.expectOutput} onChange={set('expectOutput')} />
-                      </Field>
-                      <Field label="Error pattern (optional)" hint="Text that means the change failed.">
-                        <Input value={f.errorPattern} onChange={set('errorPattern')} placeholder="Command fail" />
-                      </Field>
-                    </>
-                  ) : (
-                    <>
-                      <Field label="Success status codes" hint="Comma-separated. Leave blank to accept any 2xx response." className="col-span-2">
-                        <Input value={f.statusCodes} onChange={set('statusCodes')} placeholder="200" />
-                      </Field>
-                      <Advanced>
+                      </>
+                    )}
+                    <div className="col-span-2 border-t border-zinc-100 pt-4">
+                      <p className="text-[13px] font-semibold text-zinc-900">Success check</p>
+                      <p className="text-[12px] text-zinc-500">How PAM knows the change worked.</p>
+                    </div>
+                    {isSsh ? (
+                      <>
+                        <Field label="Expected output (optional)" hint="Text that appears when the change succeeds.">
+                          <Input value={f.expectOutput} onChange={set('expectOutput')} />
+                        </Field>
+                        <Field label="Error pattern (optional)" hint="Text that means the change failed.">
+                          <Input value={f.errorPattern} onChange={set('errorPattern')} placeholder="Command fail" />
+                        </Field>
+                      </>
+                    ) : (
+                      <>
+                        <Field label="Success status codes" hint="Comma-separated. Leave blank to accept any 2xx response." className="col-span-2">
+                          <Input value={f.statusCodes} onChange={set('statusCodes')} placeholder="200" />
+                        </Field>
                         <Field label="Success field (optional)">
                           <Input value={f.successField} onChange={set('successField')} placeholder="result.status" />
                         </Field>
@@ -543,26 +567,9 @@ export default function TemplateFormPage({
                         <Field label="Error message field (optional)" hint="Dot path to the error message in the JSON response, e.g. error.message." className="col-span-2">
                           <Input value={f.errorField} onChange={set('errorField')} placeholder="error.message" />
                         </Field>
-                      </Advanced>
-                    </>
-                  )}
-                </Group>
-                <Group title="Password policy" description="Rules for the new passwords this template sets.">
-                  <div className="col-span-2">
-                    <span className="mb-1.5 block text-[13px] font-medium text-zinc-800">
-                      Password policy<span className="ml-0.5 text-red-500">*</span>
-                    </span>
-                    <div className="flex gap-2">
-                      <div className="min-w-0 flex-1">
-                        <Select label="Password policy" value={f.policy} onChange={set('policy')} options={policies.map((p) => ({ value: p, label: p }))} />
-                      </div>
-                      <AddButton onClick={() => setDialog('policy')}>New policy</AddButton>
-                    </div>
-                    <span className="mt-1.5 block text-[12px] leading-5 text-zinc-500">
-                      New passwords for every system user rotated through this template are generated under this policy, not the one on their rotation policy. Pick one the target
-                      accepts, or create a new one.
-                    </span>
-                  </div>
+                      </>
+                    )}
+                  </Advanced>
                 </Group>
               </>
             )}
@@ -570,6 +577,7 @@ export default function TemplateFormPage({
         </div>
       </div>
 
+      {ready && (
       <div className="sticky bottom-0 border-t border-zinc-200 bg-white/95 px-8 py-3 shadow-[0_-4px_12px_rgba(16,24,40,0.05)] backdrop-blur">
         <div className="flex items-center justify-between">
           <button onClick={onBack} className="h-9 rounded-md px-3 text-[13px] text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900">
@@ -598,6 +606,8 @@ export default function TemplateFormPage({
           </div>
         </div>
       </div>
+
+      )}
 
       {dialog === 'user' && (
         <CredentialModal
