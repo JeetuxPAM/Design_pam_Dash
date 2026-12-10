@@ -282,6 +282,14 @@ function validate(step: number, f: TemplateForm): Errors {
   return e
 }
 
+// True once every required field on the step is non-empty.
+function filled(step: number, f: TemplateForm): boolean {
+  const has = (v: string) => v.trim() !== ''
+  if (step === 0) return has(f.name) && has(f.baseUrl) && f.baseUrl.trim() !== 'ssh://'
+  if (step === 1) return f.systemUsers.length > 0 && has(f.policy)
+  return configFields[f.auth].every((k) => has(String(f[k]))) && (f.conn === 'ssh' ? has(f.commands) : has(f.path))
+}
+
 function Stepper({ current, done, onGo }: { current: number; done: number; onGo: (i: number) => void }) {
   return (
     <ol className="flex items-start">
@@ -363,8 +371,9 @@ export default function TemplateFormPage({
   }
 
   const isSsh = f.conn === 'ssh'
-  // Next / Back / Cancel show only once this step's required fields are filled.
-  const ready = Object.keys(validate(step, f)).length === 0
+  // Next / Back / Cancel show once this step's required fields have something in them.
+  // Format problems (a URL without https://, a body without {new_password}) are shown by Next.
+  const ready = filled(step, f)
 
   return (
     <div className="flex min-h-full flex-col">
