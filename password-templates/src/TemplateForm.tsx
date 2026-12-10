@@ -371,7 +371,7 @@ export default function TemplateFormPage({
   }
 
   const isSsh = f.conn === 'ssh'
-  // Next / Back / Cancel show once this step's required fields have something in them.
+  // Next is enabled once this step's required fields have something in them.
   // Format problems (a URL without https://, a body without {new_password}) are shown by Next.
   const ready = filled(step, f)
 
@@ -586,7 +586,6 @@ export default function TemplateFormPage({
         </div>
       </div>
 
-      {ready && (
       <div className="sticky bottom-0 border-t border-zinc-200 bg-white/95 px-8 py-3 shadow-[0_-4px_12px_rgba(16,24,40,0.05)] backdrop-blur">
         <div className="flex items-center justify-between">
           <button onClick={onBack} className="h-9 rounded-md px-3 text-[13px] text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900">
@@ -601,7 +600,12 @@ export default function TemplateFormPage({
                 Back
               </button>
             )}
-            <button onClick={next} className="inline-flex h-9 items-center gap-1.5 rounded-md bg-brand px-4 text-[13px] font-medium text-white hover:bg-[#3f63e8]">
+            <button
+              onClick={next}
+              disabled={!ready}
+              title={ready ? undefined : "Fill in the required fields to continue"}
+              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-brand px-4 text-[13px] font-medium text-white hover:bg-[#3f63e8] disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-400"
+            >
               {step === steps.length - 1 ? (
                 <>
                   <Check className="h-4 w-4" /> Save template
@@ -616,7 +620,6 @@ export default function TemplateFormPage({
         </div>
       </div>
 
-      )}
 
       {dialog === 'user' && (
         <CredentialModal
