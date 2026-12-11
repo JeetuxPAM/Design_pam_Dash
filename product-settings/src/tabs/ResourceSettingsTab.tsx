@@ -13,12 +13,6 @@ const sections: { id: Section; label: string; hint: string; keys: (keyof Setting
     keys: ['expiryAction', 'requireReason', 'autoGrant', 'expiryNotify', 'expiryNotifyDays'],
   },
   {
-    id: 'enduser',
-    label: 'End User Access',
-    hint: 'Offboarding, visibility & database access',
-    keys: ['deleteLocalAccount', 'showDetails', 'liveStreamNotify', 'dbGui'],
-  },
-  {
     id: 'thick',
     label: 'Remote Apps',
     hint: 'SSH native client, RDP, database & web',
@@ -35,6 +29,12 @@ const sections: { id: Section; label: string; hint: string; keys: (keyof Setting
     label: 'SSH Tunnelling',
     hint: 'Reach private resources via a jump host',
     keys: ['sshTunnelEnabled'],
+  },
+  {
+    id: 'enduser',
+    label: 'End User Access',
+    hint: 'Offboarding, visibility & database access',
+    keys: ['deleteLocalAccount', 'showDetails', 'liveStreamNotify', 'dbGui'],
   },
 ]
 
