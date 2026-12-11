@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "echo \"Apps install their own dependencies during the build\"",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "trailingSlash": true
+}

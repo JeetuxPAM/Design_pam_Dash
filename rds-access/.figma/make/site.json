@@ -1,0 +1,11 @@
+{
+  "title": "PAM Dash",
+  "description": "A B2B secure-access platform that gives business users a web-based sign-in option or a downloadable RDP file for remote desktop access.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

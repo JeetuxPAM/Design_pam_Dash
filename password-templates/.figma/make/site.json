@@ -1,0 +1,11 @@
+{
+  "title": "PAM Dash",
+  "description": "Pick a password rotation template for system users.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
