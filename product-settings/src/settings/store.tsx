@@ -12,6 +12,7 @@ export const defaults = {
   // Resources
   expiryAction: 'Show to End User',
   requireReason: true,
+  createLocalAccount: false,
   deleteLocalAccount: false,
   showDetails: true,
   autoGrant: true,

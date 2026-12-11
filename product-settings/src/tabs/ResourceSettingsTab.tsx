@@ -1,16 +1,16 @@
 import { useState, type ReactNode } from 'react'
-import { AppWindow, Database, Eye, Globe, KeyRound, Monitor, Network, Radio, Server, SquareTerminal, Timer, UserX } from 'lucide-react'
+import { AppWindow, Database, Eye, Globe, KeyRound, Monitor, Network, Radio, Server, SquareTerminal, Timer, UserPlus, UserX } from 'lucide-react'
 import { useSettings, type Settings } from '../settings/store'
 import { Badge, Callout, LockedBadge, NumberInput, Select, SettingCard, SettingRow, TextInput, Toggle } from '../components/ui'
 
-type Section = 'resources' | 'enduser' | 'thick' | 'ssh'
+type Section = 'resources' | 'thick' | 'ssh' | 'localaccounts' | 'enduser'
 
 const sections: { id: Section; label: string; hint: string; keys: (keyof Settings)[] }[] = [
   {
     id: 'resources',
     label: 'Resources',
     hint: 'Access lifecycle & credentials',
-    keys: ['expiryAction', 'requireReason', 'autoGrant', 'expiryNotify', 'expiryNotifyDays', 'deleteLocalAccount'],
+    keys: ['expiryAction', 'requireReason', 'autoGrant', 'expiryNotify', 'expiryNotifyDays'],
   },
   {
     id: 'thick',
@@ -30,6 +30,12 @@ const sections: { id: Section; label: string; hint: string; keys: (keyof Setting
     label: 'SSH Tunnelling',
     hint: 'Reach private resources via a jump host',
     keys: ['sshTunnelEnabled'],
+  },
+  {
+    id: 'localaccounts',
+    label: 'Temporary Local Accounts',
+    hint: 'Onboarding & offboarding on servers and databases',
+    keys: ['createLocalAccount', 'deleteLocalAccount'],
   },
   {
     id: 'enduser',
@@ -78,6 +84,7 @@ export default function ResourceSettingsTab() {
         {section === 'thick' && <ThickClientSection />}
         {section === 'enduser' && <EndUserSection />}
         {section === 'ssh' && <SshProxySection />}
+        {section === 'localaccounts' && <LocalAccountsSection />}
       </div>
     </div>
   )
@@ -133,19 +140,6 @@ function ResourcesSection() {
           changed={c('requireReason')}
           control={<Toggle checked={v.requireReason} onChange={(x) => set('requireReason', x)} label="Require reason to view password" />}
         />
-      </SettingCard>
-
-      <SettingCard title="Account offboarding" description="What happens to local accounts when a user leaves." icon={<UserX className="h-3.5 w-3.5" />}>
-        <SettingRow
-          title="Delete local account on offboarding"
-          description="When a local user is offboarded, also delete the account on the target server or database."
-          changed={c('deleteLocalAccount')}
-          control={<Toggle checked={v.deleteLocalAccount} onChange={(x) => set('deleteLocalAccount', x)} label="Delete local account on offboarding" />}
-        >
-          <Callout tone={v.deleteLocalAccount ? 'amber' : 'neutral'}>
-            Only accounts created by PAM are eligible. Admin and root accounts are never removed.
-          </Callout>
-        </SettingRow>
       </SettingCard>
     </div>
   )
@@ -348,6 +342,37 @@ function SshProxySection() {
             {v.sshTunnelEnabled
               ? 'SSH tunnelling is on. Resources set up with a jump host are reached through it.'
               : 'SSH tunnelling is off. Resources must be directly reachable from the PAM gateway.'}
+          </Callout>
+        </SettingRow>
+      </SettingCard>
+    </div>
+  )
+}
+
+function LocalAccountsSection() {
+  const { values: v, set, changed } = useSettings()
+  const c = (k: keyof Settings) => changed.includes(k)
+  return (
+    <div className="space-y-6">
+      <SettingCard title="Account onboarding" description="Create a temporary local account on the target when access is granted." icon={<UserPlus className="h-3.5 w-3.5" />}>
+        <SettingRow
+          title="Create local account on onboarding"
+          description="When a user is granted access, create a temporary local account for them on the target server or database."
+          info="The account exists only for the length of the access grant and is used for that user's sessions."
+          changed={c('createLocalAccount')}
+          control={<Toggle checked={v.createLocalAccount} onChange={(x) => set('createLocalAccount', x)} label="Create local account on onboarding" />}
+        />
+      </SettingCard>
+
+      <SettingCard title="Account offboarding" description="What happens to local accounts when a user leaves." icon={<UserX className="h-3.5 w-3.5" />}>
+        <SettingRow
+          title="Delete local account on offboarding"
+          description="When a local user is offboarded, also delete the account on the target server or database."
+          changed={c('deleteLocalAccount')}
+          control={<Toggle checked={v.deleteLocalAccount} onChange={(x) => set('deleteLocalAccount', x)} label="Delete local account on offboarding" />}
+        >
+          <Callout tone={v.deleteLocalAccount ? 'amber' : 'neutral'}>
+            Only accounts created by PAM are eligible. Admin and root accounts are never removed.
           </Callout>
         </SettingRow>
       </SettingCard>
