@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { AppWindow, Database, Eye, Globe, KeyRound, Monitor, Network, Radio, Server, SquareTerminal, Timer, UserPlus, UserX } from 'lucide-react'
 import { useSettings, type Settings } from '../settings/store'
-import { Badge, Callout, LockedBadge, NumberInput, Select, SettingCard, SettingRow, TextInput, Toggle } from '../components/ui'
+import { Callout, LockedBadge, NumberInput, Select, SettingCard, SettingRow, TextInput, Toggle } from '../components/ui'
 
 type Section = 'resources' | 'thick' | 'ssh' | 'localaccounts' | 'enduser'
 
@@ -9,20 +9,19 @@ const sections: { id: Section; label: string; hint: string; keys: (keyof Setting
   {
     id: 'resources',
     label: 'Resources',
-    hint: 'Access lifecycle & credentials',
-    keys: ['expiryAction', 'requireReason', 'autoGrant', 'expiryNotify', 'expiryNotifyDays'],
+    hint: 'Access lifecycle, credentials & databases',
+    keys: ['expiryAction', 'requireReason', 'autoGrant', 'expiryNotify', 'expiryNotifyDays', 'dbGui'],
   },
   {
     id: 'thick',
     label: 'Remote Apps',
-    hint: 'SSH, RDP, database & web connections',
+    hint: 'SSH, RDP, database proxy & web',
     keys: [
       'tcSshEnabled', 'tcSshIp', 'tcSshPort',
       'tcRdpEnabled', 'tcRdpIp', 'tcRdpPort',
       'tcDbSharedEnabled', 'tcDbSharedIp', 'tcDbPortFrom', 'tcDbPortTo',
       'tcPgEnabled', 'tcPgIp', 'tcPgPort', 'tcPgCertValidity',
       'tcWebAgent', 'tcRdsFlow', 'tcWebProxyEnabled', 'tcWebProxyIp', 'tcWebProxyPort',
-      'dbGui',
     ],
   },
   {
@@ -33,7 +32,7 @@ const sections: { id: Section; label: string; hint: string; keys: (keyof Setting
   },
   {
     id: 'localaccounts',
-    label: 'Temporary Local Accounts',
+    label: 'Server Local Accounts',
     hint: 'Onboarding & offboarding on servers and databases',
     keys: ['createLocalAccount', 'deleteLocalAccount'],
   },
@@ -141,6 +140,22 @@ function ResourcesSection() {
           control={<Toggle checked={v.requireReason} onChange={(x) => set('requireReason', x)} label="Require reason to view password" />}
         />
       </SettingCard>
+
+      <SettingCard title="Database access options" description="How users connect to database resources." icon={<Database className="h-3.5 w-3.5" />}>
+        <SettingRow
+          title="Terminal access"
+          description="Command-line access to databases through the PAM gateway."
+          badge={<LockedBadge />}
+          control={<Toggle checked disabled label="Terminal access" />}
+        />
+        <SettingRow
+          title="GUI access"
+          description="Additionally offer a visual database management interface in the browser."
+          info="GUI sessions are recorded and subject to the same query policies as terminal sessions."
+          changed={c('dbGui')}
+          control={<Toggle checked={v.dbGui} onChange={(x) => set('dbGui', x)} label="GUI access" />}
+        />
+      </SettingCard>
     </div>
   )
 }
@@ -237,7 +252,6 @@ function ThickClientSection() {
         <SettingRow
           title="Shared proxy"
           description="A shared listener that allocates a port per session from the range below."
-          badge={<Badge tone="blue">Login shown</Badge>}
           changed={c('tcDbSharedEnabled', 'tcDbSharedIp', 'tcDbPortFrom', 'tcDbPortTo')}
           control={<Toggle checked={v.tcDbSharedEnabled} onChange={(x) => set('tcDbSharedEnabled', x)} label="Shared proxy" />}
         >
@@ -259,7 +273,6 @@ function ThickClientSection() {
         <SettingRow
           title="Postgres mTLS proxy"
           description="Clients authenticate with short-lived certificates issued by PAM."
-          badge={<Badge tone="blue">mTLS based authentication</Badge>}
           changed={c('tcPgEnabled', 'tcPgIp', 'tcPgPort', 'tcPgCertValidity')}
           control={<Toggle checked={v.tcPgEnabled} onChange={(x) => set('tcPgEnabled', x)} label="Postgres mTLS proxy" />}
         >
@@ -275,22 +288,6 @@ function ThickClientSection() {
             </Field>
           </ProxyFields>
         </SettingRow>
-      </SettingCard>
-
-      <SettingCard title="Database access options" description="How users connect to database resources." icon={<Database className="h-3.5 w-3.5" />}>
-        <SettingRow
-          title="Terminal access"
-          description="Command-line access to databases through the PAM gateway."
-          badge={<LockedBadge />}
-          control={<Toggle checked disabled label="Terminal access" />}
-        />
-        <SettingRow
-          title="GUI access"
-          description="Additionally offer a visual database management interface in the browser."
-          info="GUI sessions are recorded and subject to the same query policies as terminal sessions."
-          changed={c('dbGui')}
-          control={<Toggle checked={v.dbGui} onChange={(x) => set('dbGui', x)} label="GUI access" />}
-        />
       </SettingCard>
 
       <SettingCard title="Web app access" description="Browser-based access to web applications and Remote Desktop Services." icon={<Globe className="h-3.5 w-3.5" />}>
