@@ -1,21 +1,21 @@
 import { useState, type ReactNode } from 'react'
-import { AppWindow, Database, Eye, Globe, KeyRound, Monitor, Network, Server, SquareTerminal, Timer } from 'lucide-react'
+import { AppWindow, Database, Eye, Globe, KeyRound, Monitor, Network, Radio, Server, SquareTerminal, Timer, UserPlus, UserX } from 'lucide-react'
 import { useSettings, type Settings } from '../settings/store'
-import { Badge, Callout, LockedBadge, NumberInput, Select, SettingCard, SettingRow, TextInput, Toggle } from '../components/ui'
+import { Callout, LockedBadge, NumberInput, Select, SettingCard, SettingRow, TextInput, Toggle } from '../components/ui'
 
-type Section = 'resources' | 'thick' | 'ssh'
+type Section = 'resources' | 'thick' | 'ssh' | 'localaccounts' | 'enduser'
 
 const sections: { id: Section; label: string; hint: string; keys: (keyof Settings)[] }[] = [
   {
     id: 'resources',
     label: 'Resources',
-    hint: 'Access, credentials & visibility',
-    keys: ['expiryAction', 'requireReason', 'deleteLocalAccount', 'showDetails', 'autoGrant', 'liveStreamNotify', 'expiryNotify', 'expiryNotifyDays', 'dbGui'],
+    hint: 'Access lifecycle, credentials & databases',
+    keys: ['expiryAction', 'requireReason', 'autoGrant', 'expiryNotify', 'expiryNotifyDays', 'dbGui'],
   },
   {
     id: 'thick',
     label: 'Remote Apps',
-    hint: 'SSH, RDP, database & web proxies',
+    hint: 'SSH, RDP, database proxy & web',
     keys: [
       'tcSshEnabled', 'tcSshIp', 'tcSshPort',
       'tcRdpEnabled', 'tcRdpIp', 'tcRdpPort',
@@ -27,8 +27,20 @@ const sections: { id: Section; label: string; hint: string; keys: (keyof Setting
   {
     id: 'ssh',
     label: 'SSH Tunnelling',
-    hint: 'Port forwarding to resources',
+    hint: 'Reach private resources via a jump host',
     keys: ['sshTunnelEnabled'],
+  },
+  {
+    id: 'localaccounts',
+    label: 'Server Local Accounts',
+    hint: 'Onboarding & offboarding on servers and databases',
+    keys: ['createLocalAccount', 'deleteLocalAccount'],
+  },
+  {
+    id: 'enduser',
+    label: 'End User Portal',
+    hint: 'What end users see in My Resources',
+    keys: ['showDetails', 'liveStreamNotify'],
   },
 ]
 
@@ -69,7 +81,9 @@ export default function ResourceSettingsTab() {
       <div className="min-w-0">
         {section === 'resources' && <ResourcesSection />}
         {section === 'thick' && <ThickClientSection />}
+        {section === 'enduser' && <EndUserSection />}
         {section === 'ssh' && <SshProxySection />}
+        {section === 'localaccounts' && <LocalAccountsSection />}
       </div>
     </div>
   )
@@ -110,15 +124,12 @@ function ResourcesSection() {
           )}
         </SettingRow>
         <SettingRow
-          title="Delete local account on offboarding"
-          description="When a local user is offboarded, also delete the account on the target server or database."
-          changed={c('deleteLocalAccount')}
-          control={<Toggle checked={v.deleteLocalAccount} onChange={(x) => set('deleteLocalAccount', x)} label="Delete local account on offboarding" />}
-        >
-          <Callout tone={v.deleteLocalAccount ? 'amber' : 'neutral'}>
-            Only accounts created by PAM are eligible. Admin and root accounts are never removed.
-          </Callout>
-        </SettingRow>
+          title="Auto-grant access by local-account match"
+          description="Automatically grant access when a user's identity matches an existing local account on the resource."
+          info="Matching is performed on username. Granted access still respects session policies and recording."
+          changed={c('autoGrant')}
+          control={<Toggle checked={v.autoGrant} onChange={(x) => set('autoGrant', x)} label="Auto-grant access" />}
+        />
       </SettingCard>
 
       <SettingCard title="Credential security" description="Safeguards around revealing stored credentials." icon={<KeyRound className="h-3.5 w-3.5" />}>
@@ -127,29 +138,6 @@ function ResourcesSection() {
           description="Ask users for a justification before revealing a password. The reason is recorded in the audit log."
           changed={c('requireReason')}
           control={<Toggle checked={v.requireReason} onChange={(x) => set('requireReason', x)} label="Require reason to view password" />}
-        />
-      </SettingCard>
-
-      <SettingCard title="End user experience" description="What end users can see and receive from My Resources." icon={<Eye className="h-3.5 w-3.5" />}>
-        <SettingRow
-          title="Show resource details to end users"
-          description="Allow end users to open the details of a resource from My Resources."
-          changed={c('showDetails')}
-          control={<Toggle checked={v.showDetails} onChange={(x) => set('showDetails', x)} label="Show resource details" />}
-        />
-        <SettingRow
-          title="Auto-grant access by local-account match"
-          description="Automatically grant access when a user's identity matches an existing local account on the resource."
-          info="Matching is performed on username. Granted access still respects session policies and recording."
-          changed={c('autoGrant')}
-          control={<Toggle checked={v.autoGrant} onChange={(x) => set('autoGrant', x)} label="Auto-grant access" />}
-        />
-        <SettingRow
-          title="End user live stream notification"
-          description="Notify end users when an administrator starts watching their live session."
-          info="Displays an in-session banner to the user while their session is being streamed."
-          changed={c('liveStreamNotify')}
-          control={<Toggle checked={v.liveStreamNotify} onChange={(x) => set('liveStreamNotify', x)} label="Live stream notification" />}
         />
       </SettingCard>
 
@@ -166,6 +154,33 @@ function ResourcesSection() {
           info="GUI sessions are recorded and subject to the same query policies as terminal sessions."
           changed={c('dbGui')}
           control={<Toggle checked={v.dbGui} onChange={(x) => set('dbGui', x)} label="GUI access" />}
+        />
+      </SettingCard>
+    </div>
+  )
+}
+
+function EndUserSection() {
+  const { values: v, set, changed } = useSettings()
+  const c = (k: keyof Settings) => changed.includes(k)
+  return (
+    <div className="space-y-6">
+      <SettingCard title="Resource details visibility" description="What end users can open from My Resources." icon={<Eye className="h-3.5 w-3.5" />}>
+        <SettingRow
+          title="Show resource details to end users"
+          description="Allow end users to open the details of a resource from My Resources."
+          changed={c('showDetails')}
+          control={<Toggle checked={v.showDetails} onChange={(x) => set('showDetails', x)} label="Show resource details" />}
+        />
+      </SettingCard>
+
+      <SettingCard title="Live session notification" description="What end users are told while their session is being watched." icon={<Radio className="h-3.5 w-3.5" />}>
+        <SettingRow
+          title="End user live stream notification"
+          description="Notify end users when an administrator starts watching their live session."
+          info="Displays an in-session banner to the user while their session is being streamed."
+          changed={c('liveStreamNotify')}
+          control={<Toggle checked={v.liveStreamNotify} onChange={(x) => set('liveStreamNotify', x)} label="Live stream notification" />}
         />
       </SettingCard>
     </div>
@@ -199,11 +214,11 @@ function ThickClientSection() {
 
   return (
     <div className="space-y-6">
-      <SettingCard title="SSH proxy" description="Route native SSH clients through the PAM proxy." icon={<SquareTerminal className="h-3.5 w-3.5" />}>
+      <SettingCard title="SSH native client" description="Let users connect with their own SSH client, such as OpenSSH or PuTTY, through the PAM proxy." icon={<SquareTerminal className="h-3.5 w-3.5" />}>
         <SettingRow
-          title="Route SSH clients through the proxy"
+          title="Allow SSH native client"
           changed={c('tcSshEnabled', 'tcSshIp', 'tcSshPort')}
-          control={<Toggle checked={v.tcSshEnabled} onChange={(x) => set('tcSshEnabled', x)} label="Route SSH clients through the proxy" />}
+          control={<Toggle checked={v.tcSshEnabled} onChange={(x) => set('tcSshEnabled', x)} label="Allow SSH native client" />}
         >
           <ProxyFields enabled={v.tcSshEnabled}>
             <Field label="Proxy IP">
@@ -237,7 +252,6 @@ function ThickClientSection() {
         <SettingRow
           title="Shared proxy"
           description="A shared listener that allocates a port per session from the range below."
-          badge={<Badge tone="blue">Login shown</Badge>}
           changed={c('tcDbSharedEnabled', 'tcDbSharedIp', 'tcDbPortFrom', 'tcDbPortTo')}
           control={<Toggle checked={v.tcDbSharedEnabled} onChange={(x) => set('tcDbSharedEnabled', x)} label="Shared proxy" />}
         >
@@ -259,7 +273,6 @@ function ThickClientSection() {
         <SettingRow
           title="Postgres mTLS proxy"
           description="Clients authenticate with short-lived certificates issued by PAM."
-          badge={<Badge tone="blue">mTLS based authentication</Badge>}
           changed={c('tcPgEnabled', 'tcPgIp', 'tcPgPort', 'tcPgCertValidity')}
           control={<Toggle checked={v.tcPgEnabled} onChange={(x) => set('tcPgEnabled', x)} label="Postgres mTLS proxy" />}
         >
@@ -314,18 +327,49 @@ function SshProxySection() {
   const { values: v, set, changed } = useSettings()
   return (
     <div className="space-y-6">
-      <SettingCard title="SSH tunnels" description="Tunnels forward a local port to a resource over an authenticated, audited SSH connection." icon={<Network className="h-3.5 w-3.5" />}>
+      <SettingCard title="SSH tunnels" description="Reach resources inside private networks by tunnelling the connection through an SSH jump host." icon={<Network className="h-3.5 w-3.5" />}>
         <SettingRow
           title="Allow SSH tunnels"
-          description="Show tunnel options when users connect to SSH resources."
-          info="When enabled, users can create local port-forwarding tunnels to resources they have access to. Tunnel sessions are logged in the audit trail."
+          description="Connect to resources through an SSH jump host when they are not directly reachable from the PAM gateway."
+          info="The gateway opens an SSH tunnel to the jump host and connects to the resource from there. Tunnelled sessions are recorded and audited like direct ones."
           changed={changed.includes('sshTunnelEnabled')}
           control={<Toggle checked={v.sshTunnelEnabled} onChange={(x) => set('sshTunnelEnabled', x)} label="Allow SSH tunnels" />}
         >
           <Callout>
             {v.sshTunnelEnabled
-              ? 'SSH tunnelling is on. Users can forward local ports to resources they have access to.'
-              : 'SSH tunnelling is off. Users can only open interactive SSH sessions.'}
+              ? 'SSH tunnelling is on. Resources set up with a jump host are reached through it.'
+              : 'SSH tunnelling is off. Resources must be directly reachable from the PAM gateway.'}
+          </Callout>
+        </SettingRow>
+      </SettingCard>
+    </div>
+  )
+}
+
+function LocalAccountsSection() {
+  const { values: v, set, changed } = useSettings()
+  const c = (k: keyof Settings) => changed.includes(k)
+  return (
+    <div className="space-y-6">
+      <SettingCard title="Account onboarding" description="Create a temporary local account on the target when access is granted." icon={<UserPlus className="h-3.5 w-3.5" />}>
+        <SettingRow
+          title="Create local account on onboarding"
+          description="When a user is granted access, create a temporary local account for them on the target server or database."
+          info="The account exists only for the length of the access grant and is used for that user's sessions."
+          changed={c('createLocalAccount')}
+          control={<Toggle checked={v.createLocalAccount} onChange={(x) => set('createLocalAccount', x)} label="Create local account on onboarding" />}
+        />
+      </SettingCard>
+
+      <SettingCard title="Account offboarding" description="What happens to local accounts when a user leaves." icon={<UserX className="h-3.5 w-3.5" />}>
+        <SettingRow
+          title="Delete local account on offboarding"
+          description="When a local user is offboarded, also delete the account on the target server or database."
+          changed={c('deleteLocalAccount')}
+          control={<Toggle checked={v.deleteLocalAccount} onChange={(x) => set('deleteLocalAccount', x)} label="Delete local account on offboarding" />}
+        >
+          <Callout tone={v.deleteLocalAccount ? 'amber' : 'neutral'}>
+            Only accounts created by PAM are eligible. Admin and root accounts are never removed.
           </Callout>
         </SettingRow>
       </SettingCard>
