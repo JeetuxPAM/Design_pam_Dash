@@ -1,16 +1,22 @@
 import { useState, type ReactNode } from 'react'
-import { AppWindow, Database, Eye, Globe, KeyRound, Monitor, Network, Server, SquareTerminal, Timer } from 'lucide-react'
+import { AppWindow, Database, Eye, Globe, KeyRound, Monitor, Network, Server, SquareTerminal, Timer, UserX } from 'lucide-react'
 import { useSettings, type Settings } from '../settings/store'
 import { Badge, Callout, LockedBadge, NumberInput, Select, SettingCard, SettingRow, TextInput, Toggle } from '../components/ui'
 
-type Section = 'resources' | 'thick' | 'ssh'
+type Section = 'resources' | 'enduser' | 'thick' | 'ssh'
 
 const sections: { id: Section; label: string; hint: string; keys: (keyof Settings)[] }[] = [
   {
     id: 'resources',
     label: 'Resources',
-    hint: 'Access, credentials & visibility',
-    keys: ['expiryAction', 'requireReason', 'deleteLocalAccount', 'showDetails', 'autoGrant', 'liveStreamNotify', 'expiryNotify', 'expiryNotifyDays', 'dbGui'],
+    hint: 'Access lifecycle & credentials',
+    keys: ['expiryAction', 'requireReason', 'autoGrant', 'expiryNotify', 'expiryNotifyDays'],
+  },
+  {
+    id: 'enduser',
+    label: 'End User Access',
+    hint: 'Offboarding, visibility & database access',
+    keys: ['deleteLocalAccount', 'showDetails', 'liveStreamNotify', 'dbGui'],
   },
   {
     id: 'thick',
@@ -69,6 +75,7 @@ export default function ResourceSettingsTab() {
       <div className="min-w-0">
         {section === 'resources' && <ResourcesSection />}
         {section === 'thick' && <ThickClientSection />}
+        {section === 'enduser' && <EndUserSection />}
         {section === 'ssh' && <SshProxySection />}
       </div>
     </div>
@@ -126,8 +133,16 @@ function ResourcesSection() {
           control={<Toggle checked={v.requireReason} onChange={(x) => set('requireReason', x)} label="Require reason to view password" />}
         />
       </SettingCard>
+    </div>
+  )
+}
 
-      <SettingCard title="End user access & sessions" description="Local account cleanup, what end users see in My Resources, and how they connect to databases." icon={<Eye className="h-3.5 w-3.5" />}>
+function EndUserSection() {
+  const { values: v, set, changed } = useSettings()
+  const c = (k: keyof Settings) => changed.includes(k)
+  return (
+    <div className="space-y-6">
+      <SettingCard title="Account offboarding" description="What happens to local accounts when a user leaves." icon={<UserX className="h-3.5 w-3.5" />}>
         <SettingRow
           title="Delete local account on offboarding"
           description="When a local user is offboarded, also delete the account on the target server or database."
@@ -138,6 +153,9 @@ function ResourcesSection() {
             Only accounts created by PAM are eligible. Admin and root accounts are never removed.
           </Callout>
         </SettingRow>
+      </SettingCard>
+
+      <SettingCard title="End user experience" description="What end users can see and receive from My Resources." icon={<Eye className="h-3.5 w-3.5" />}>
         <SettingRow
           title="Show resource details to end users"
           description="Allow end users to open the details of a resource from My Resources."
@@ -151,18 +169,21 @@ function ResourcesSection() {
           changed={c('liveStreamNotify')}
           control={<Toggle checked={v.liveStreamNotify} onChange={(x) => set('liveStreamNotify', x)} label="Live stream notification" />}
         />
+      </SettingCard>
+
+      <SettingCard title="Database access options" description="How users connect to database resources." icon={<Database className="h-3.5 w-3.5" />}>
         <SettingRow
-          title="Database terminal access"
+          title="Terminal access"
           description="Command-line access to databases through the PAM gateway."
           badge={<LockedBadge />}
-          control={<Toggle checked disabled label="Database terminal access" />}
+          control={<Toggle checked disabled label="Terminal access" />}
         />
         <SettingRow
-          title="Database GUI access"
+          title="GUI access"
           description="Additionally offer a visual database management interface in the browser."
           info="GUI sessions are recorded and subject to the same query policies as terminal sessions."
           changed={c('dbGui')}
-          control={<Toggle checked={v.dbGui} onChange={(x) => set('dbGui', x)} label="Database GUI access" />}
+          control={<Toggle checked={v.dbGui} onChange={(x) => set('dbGui', x)} label="GUI access" />}
         />
       </SettingCard>
     </div>
